@@ -1,0 +1,2528 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>授業記録入力ツール</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <style>
+            body {
+                background-color: #f3f4f6;
+            }
+
+            .section-card {
+                background-color: #ffffff;
+                border: 1px solid #e5e7eb;
+                border-radius: 0.5rem;
+                padding: 1.5rem;
+                margin-bottom: 1.5rem;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            }
+
+            .section-title {
+                font-size: 1.25rem;
+                font-weight: bold;
+                color: #1f2937;
+                border-bottom: 2px solid #e5e7eb;
+                padding-bottom: 0.5rem;
+                margin-bottom: 1.25rem;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .form-input {
+                width: 100%;
+                border-radius: 0.375rem;
+                border: 1px solid #d1d5db;
+                padding: 0.5rem;
+                font-size: 0.875rem;
+                transition: border-color 0.2s;
+            }
+
+            .form-input:focus {
+                outline: none;
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+            }
+
+            .form-input:disabled {
+                background-color: #f3f4f6;
+                color: #9ca3af;
+                cursor: not-allowed;
+            }
+
+            .segment-group {
+                display: flex;
+                width: 100%;
+                border-radius: 0.375rem;
+                overflow: hidden;
+                border: 1px solid #d1d5db;
+            }
+
+            .segment-label {
+                flex: 1;
+                text-align: center;
+                cursor: pointer;
+                position: relative;
+            }
+
+            .segment-label:not(:last-child) {
+                border-right: 1px solid #d1d5db;
+            }
+
+            .segment-input {
+                position: absolute;
+                opacity: 0;
+                width: 0;
+                height: 0;
+            }
+
+            .segment-text {
+                display: block;
+                padding: 0.375rem 0;
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: #4b5563;
+                background-color: #f9fafb;
+                transition: all 0.2s;
+            }
+
+            .segment-input:checked+.segment-text {
+                background-color: #3b82f6;
+                color: white;
+            }
+
+            .segment-label:hover .segment-input:not(:checked)+.segment-text {
+                background-color: #e5e7eb;
+            }
+
+            .checkbox-label {
+                display: inline-flex;
+                align-items: center;
+                background-color: #fff;
+                border: 1px solid #d1d5db;
+                border-radius: 0.25rem;
+                padding: 0.375rem 0.75rem;
+                font-size: 0.875rem;
+                cursor: pointer;
+                transition: background-color 0.15s;
+            }
+
+            .checkbox-label:hover {
+                background-color: #f9fafb;
+            }
+
+            .label-wrap {
+                display: flex;
+                align-items: center;
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: #374151;
+                margin-bottom: 0.25rem;
+            }
+
+            .tooltip {
+                position: relative;
+                display: inline-block;
+                color: #9ca3af;
+                cursor: pointer;
+                margin-left: 0.25rem;
+                font-size: 0.8rem;
+            }
+
+            .tooltip:hover {
+                color: #3b82f6;
+            }
+
+            .tooltip .tooltip-text {
+                visibility: hidden;
+                width: max-content;
+                max-width: 280px;
+                background-color: #374151;
+                color: #fff;
+                text-align: left;
+                line-height: 1.5;
+                border-radius: 0.375rem;
+                padding: 0.5rem 0.625rem;
+                font-size: 0.75rem;
+                position: absolute;
+                z-index: 50;
+                bottom: 125%;
+                left: 50%;
+                transform: translateX(-50%);
+                opacity: 0;
+                transition: opacity 0.2s;
+                font-weight: normal;
+                pointer-events: none;
+                white-space: normal;
+            }
+
+            .tooltip .tooltip-text::after {
+                content: "";
+                position: absolute;
+                top: 100%;
+                left: 50%;
+                margin-left: -5px;
+                border-width: 5px;
+                border-style: solid;
+                border-color: #374151 transparent transparent transparent;
+            }
+
+            .tooltip:hover .tooltip-text,
+            .tooltip:active .tooltip-text {
+                visibility: visible;
+                opacity: 1;
+            }
+        </style>
+    </head>
+
+    <body class="text-gray-800 font-sans p-4 md:p-8">
+
+        <div class="max-w-5xl mx-auto mb-10">
+            <h1 class="text-2xl md:text-3xl font-bold mb-2 text-center text-blue-700">プログラミング教室 授業記録ツール</h1>
+            <p class="text-center text-sm text-gray-500 mb-8">入力後、生成ボタンを押すだけでクリップボードにコピーされます</p>
+
+            <!-- デバッグ用ボタン（DEBUG_MODE = true の時だけ表示） -->
+            <div id="debugToolbar"
+             class="hidden mb-6 p-3 bg-yellow-50 border border-yellow-300 rounded-lg flex flex-wrap items-center justify-center gap-3">
+                <span class="text-xs font-bold text-yellow-800">デバッグモード</span>
+                <button type="button" onclick="fillDebugData()"
+                 class="px-4 py-1.5 bg-yellow-500 text-white text-sm font-bold rounded hover:bg-yellow-600 transition-colors">
+                    ダミーデータを一括入力
+                </button>
+            </div>
+
+            <form id="recordForm">
+
+                <!-- 1. 基本情報 -->
+                <div class="section-card">
+                    <h2 class="section-title"><span>👤</span> 1. 基本情報</h2>
+
+                    <!-- 上段: 日付 / 担当講師 / 使用PC -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="label-wrap">
+                                日付
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">授業を実施した日付を選択してください（初期値は本日です）</span></span>
+                            </label>
+                            <input type="date" id="date" class="form-input" required>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                担当講師
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">フルネームを姓と名の間に半角スペースを入れて入力してください<br>一度入力するとブラウザに自動保存されます</span></span>
+                            </label>
+                            <input type="text" id="instructor" class="form-input" onblur="saveInstructor()">
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                使用PC
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">生徒が使用したパソコンを選択してください<br>レンタルPCの場合は番号も確認してください</span></span>
+                            </label>
+                            <select id="pc" class="form-input">
+                                <option value="持参PC">持参PC</option>
+                                <option value="レンタル1">レンタル1</option>
+                                <option value="レンタル2">レンタル2</option>
+                                <option value="レンタル3">レンタル3</option>
+                                <option value="レンタル4">レンタル4</option>
+                                <option value="レンタル5">レンタル5</option>
+                                <option value="レンタル1">レンタル6</option>
+                                <option value="レンタル2">レンタル7</option>
+                                <option value="レンタル3">レンタル8</option>
+                                <option value="レンタル4">レンタル9</option>
+                                <option value="レンタル5">レンタル10</option>
+                                <option value="レンタル1">レンタル11</option>
+                                <option value="レンタル2">レンタル12</option>
+                                <option value="レンタル3">レンタル13</option>
+                                <option value="レンタル4">レンタル14</option>
+                                <option value="レンタル5">レンタル15</option>
+                                <option value="レンタル1">レンタル16</option>
+                                <option value="レンタル2">レンタル17</option>
+                                <option value="レンタル3">レンタル18</option>
+                                <option value="レンタル4">レンタル19</option>
+                                <option value="レンタル5">レンタル20</option>
+                                <option value="レンタル1">レンタル21</option>
+                                <option value="レンタル2">レンタル22</option>
+                                <option value="レンタル3">レンタル23</option>
+                                <option value="レンタル4">レンタル24</option>
+                                <option value="レンタル5">レンタル25</option>
+                                <option value="レンタル1">レンタル26</option>
+                                <option value="レンタル2">レンタル27</option>
+                                <option value="レンタル3">レンタル28</option>
+                                <option value="レンタル4">レンタル29</option>
+                                <option value="レンタル5">レンタル30</option>
+                                <option value="レンタル1">レンタル31</option>
+                                <option value="レンタル2">レンタル32</option>
+                                <option value="レンタル3">レンタル33</option>
+                                <option value="レンタル4">レンタル34</option>
+                                <option value="レンタル5">レンタル35</option>
+                                <option value="レンタル1">レンタル36</option>
+                                <option value="レンタル2">レンタル37</option>
+                                <option value="レンタル3">レンタル38</option>
+                                <option value="レンタル4">レンタル39</option>
+                                <option value="レンタル5">レンタル30</option>
+                                <option value="レンタル1">レンタル41</option>
+                                <option value="レンタル2">レンタル42</option>
+                                <option value="レンタル3">レンタル43</option>
+                                <option value="レンタル4">レンタル44</option>
+                                <option value="レンタル5">レンタル45</option>
+                                <option value="レンタル1">レンタル46</option>
+                                <option value="レンタル2">レンタル47</option>
+                                <option value="レンタル3">レンタル48</option>
+                                <option value="レンタル4">レンタル49</option>
+                                <option value="レンタル5">レンタル50</option>
+                                <option value="レンタル1">レンタル51</option>
+                                <option value="レンタル2">レンタル52</option>
+                                <option value="レンタル3">レンタル53</option>
+                                <option value="レンタル4">レンタル54</option>
+                                <option value="レンタル5">レンタル55</option>
+                                <option value="レンタル1">レンタル56</option>
+                                <option value="レンタル2">レンタル57</option>
+                                <option value="レンタル3">レンタル58</option>
+                                <option value="レンタル4">レンタル59</option>
+                                <option value="レンタル5">レンタル60</option>
+                                <option value="レンタル1">レンタル61</option>
+                                <option value="レンタル2">レンタル62</option>
+                                <option value="レンタル3">レンタル63</option>
+                                <option value="レンタル4">レンタル64</option>
+                                <option value="レンタル5">レンタル65</option>
+                                <option value="レンタル1">レンタル66</option>
+                                <option value="レンタル2">レンタル67</option>
+                                <option value="レンタル3">レンタル68</option>
+                                <option value="レンタル4">レンタル69</option>
+                                <option value="レンタル5">レンタル70</option>
+                                <option value="レンタル1">レンタル71</option>
+                                <option value="レンタル2">レンタル72</option>
+                                <option value="レンタル3">レンタル73</option>
+                                <option value="レンタル4">レンタル74</option>
+                                <option value="レンタル5">レンタル75</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 下段: コマ / 開始時刻 / 終了時刻 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="label-wrap">
+                                コマ
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">該当するコマを選択すると、規定の開始・終了時刻が自動で入力されます</span></span>
+                            </label>
+                            <select id="classSlot" class="form-input" onchange="updateTime()">
+                                <option value="">選択</option>
+                                <option value="17:10-18:40">17:10コマ (17:10-18:40)</option>
+                                <option value="19:00-20:30">19:00コマ (19:00-20:30)</option>
+                                <option value="10:00-11:30">10:00コマ (10:00-11:30)</option>
+                                <option value="12:40-14:10">12:40コマ (12:40-14:10)</option>
+                                <option value="14:30-16:00">14:30コマ (14:30-16:00)</option>
+                                <option value="16:20-17:50">16:20コマ (16:20-17:50)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                開始時刻
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">授業を開始した時刻、または生徒が実際に着席した時刻を入力してください<br>遅刻状況の把握のため、予定とずれた場合は厳密に入力してください</span></span>
+                            </label>
+                            <div class="flex gap-2">
+                                <input type="time" id="startTime" class="form-input flex-1">
+                                <button type="button" onclick="setCurrentTime('startTime')"
+                                 class="px-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-xs font-bold whitespace-nowrap transition-colors">現在</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                終了時刻
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">授業が終了した時刻を入力してください<br>早退や延長があった場合は、実際の終了時刻を厳密に入力してください</span></span>
+                            </label>
+                            <div class="flex gap-2">
+                                <input type="time" id="endTime" class="form-input flex-1">
+                                <button type="button" onclick="setCurrentTime('endTime')"
+                                 class="px-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-xs font-bold whitespace-nowrap transition-colors">現在</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. タイピング -->
+                <div class="section-card">
+                    <h2 class="section-title"><span>⌨️</span> 2. タイピング</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="label-wrap">
+                                実施状況
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">本日のタイピング練習の有無を選択してください<br>「実施」を選ぶとサービス名と記録が入力できます</span></span>
+                            </label>
+                            <select id="typing" class="form-input" onchange="toggleTypingFields()">
+                                <option value="未実施" selected>未実施</option>
+                                <option value="実施">実施</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                利用サービス
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">利用したタイピングサービス名を入力してください</span></span>
+                            </label>
+                            <input type="text" id="typingService" class="form-input" disabled>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                タイピング記録
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">プレイしたコース名・スコア・正確率などを記録してください</span></span>
+                            </label>
+                            <input type="text" id="typingRecord" class="form-input" disabled>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 生徒の様子・評価 -->
+                <div class="section-card">
+                    <h2 class="section-title"><span>📊</span> 3. 生徒の様子・評価</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+
+                        <div>
+                            <label class="label-wrap text-center justify-center">
+                                理解
+                                <span class="tooltip">(?)<span class="tooltip-text">
+                                        5: やったことや説明されたことを他の物事と関連付けて説明できていた<br>
+                                        4: やったことや説明されたことを自分の言葉で説明できていた<br>
+                                        3: 教材の内容や講師の指示を理解して実行することができていた<br>
+                                        2: 教材の内容や講師の指示を実行するために追加の説明や誘導が必要であった<br>
+                                        1: 教材の内容や講師の指示を実行することができなかった</span></span>
+                            </label>
+                            <div class="segment-group">
+                                <label class="segment-label"><input type="radio" name="understanding" value="1"
+                                     class="segment-input"><span class="segment-text">1</span></label>
+                                <label class="segment-label"><input type="radio" name="understanding" value="2"
+                                     class="segment-input"><span class="segment-text">2</span></label>
+                                <label class="segment-label"><input type="radio" name="understanding" value="3"
+                                     class="segment-input"><span class="segment-text">3</span></label>
+                                <label class="segment-label"><input type="radio" name="understanding" value="4"
+                                     class="segment-input" checked><span class="segment-text">4</span></label>
+                                <label class="segment-label"><input type="radio" name="understanding" value="5"
+                                     class="segment-input"><span class="segment-text">5</span></label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="label-wrap text-center justify-center">
+                                集中
+                                <span class="tooltip">(?)<span class="tooltip-text">
+                                        5: 雑談や休憩・気分転換を一切挟まずに学習・制作に取り組んでいた<br>
+                                        4: 1,2分程度の中断以外では学習・制作に取り組んでいた<br>
+                                        3: 5~10分程度にわたってプログラミングに関係のない時間を過ごすことがあった<br>
+                                        2: 学習・制作に取り組んでいた時間が授業時間の半分以下であった<br>
+                                        1: 学習・制作に取り組んでいた時間が授業時間の10%未満であった</span></span>
+                            </label>
+                            <div class="segment-group">
+                                <label class="segment-label"><input type="radio" name="concentration" value="1"
+                                     class="segment-input"><span class="segment-text">1</span></label>
+                                <label class="segment-label"><input type="radio" name="concentration" value="2"
+                                     class="segment-input"><span class="segment-text">2</span></label>
+                                <label class="segment-label"><input type="radio" name="concentration" value="3"
+                                     class="segment-input"><span class="segment-text">3</span></label>
+                                <label class="segment-label"><input type="radio" name="concentration" value="4"
+                                     class="segment-input" checked><span class="segment-text">4</span></label>
+                                <label class="segment-label"><input type="radio" name="concentration" value="5"
+                                     class="segment-input"><span class="segment-text">5</span></label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="label-wrap text-center justify-center">
+                                意欲
+                                <span class="tooltip">(?)<span class="tooltip-text">
+                                        5: 自発的な質問やアイデアの提示、情報収集があった<br>
+                                        4: 教材の誘導や講師の提案に対して前向きな反応があった<br>
+                                        3: 教材や指示の内容はこなすが、それ以上のことには取り組まなかった<br>
+                                        2: 声かけや指示を行えば学習・制作に取り掛かるが、目を離すとやめてしまっていた<br>
+                                        1: 声かけや指示を行っても学習・制作に取り掛からなかった</span></span>
+                            </label>
+                            <div class="segment-group">
+                                <label class="segment-label"><input type="radio" name="motivation" value="1"
+                                     class="segment-input"><span class="segment-text">1</span></label>
+                                <label class="segment-label"><input type="radio" name="motivation" value="2"
+                                     class="segment-input"><span class="segment-text">2</span></label>
+                                <label class="segment-label"><input type="radio" name="motivation" value="3"
+                                     class="segment-input"><span class="segment-text">3</span></label>
+                                <label class="segment-label"><input type="radio" name="motivation" value="4"
+                                     class="segment-input" checked><span class="segment-text">4</span></label>
+                                <label class="segment-label"><input type="radio" name="motivation" value="5"
+                                     class="segment-input"><span class="segment-text">5</span></label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="label-wrap text-center justify-center">
+                                進捗
+                                <span class="tooltip">(?)<span class="tooltip-text">
+                                        5: 通常の授業の2回分以上の進捗があった<br>
+                                        4: 予定していたことが早く完了し、さらなる学習・制作に取り組む余裕があった<br>
+                                        3: 想定通りの学習・制作が行えた<br>
+                                        2: 予定していたことの一部が行えなかった<br>
+                                        1: ほとんど進捗がなかった、あるいはデータの消失やバグの発生などで状況が後退した</span></span>
+                            </label>
+                            <div class="segment-group">
+                                <label class="segment-label"><input type="radio" name="progress" value="1"
+                                     class="segment-input"><span class="segment-text">1</span></label>
+                                <label class="segment-label"><input type="radio" name="progress" value="2"
+                                     class="segment-input"><span class="segment-text">2</span></label>
+                                <label class="segment-label"><input type="radio" name="progress" value="3"
+                                     class="segment-input" checked><span class="segment-text">3</span></label>
+                                <label class="segment-label"><input type="radio" name="progress" value="4"
+                                     class="segment-input"><span class="segment-text">4</span></label>
+                                <label class="segment-label"><input type="radio" name="progress" value="5"
+                                     class="segment-input"><span class="segment-text">5</span></label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="label-wrap text-center justify-center">
+                                会話
+                                <span class="tooltip">(?)<span class="tooltip-text">
+                                        5: 授業時間においてコミュニケーションのない時間の方が少なかった<br>
+                                        4: 生徒から自発的な質問や声かけがあった<br>
+                                        3: 声かけをすると考えやわからないことを話してくれた<br>
+                                        2: 声かけをしても一言二言程度でしか返事がなかった<br>
+                                        1: 一度も会話がなかった</span></span>
+                            </label>
+                            <div class="segment-group">
+                                <label class="segment-label"><input type="radio" name="conversation" value="1"
+                                     class="segment-input"><span class="segment-text">1</span></label>
+                                <label class="segment-label"><input type="radio" name="conversation" value="2"
+                                     class="segment-input"><span class="segment-text">2</span></label>
+                                <label class="segment-label"><input type="radio" name="conversation" value="3"
+                                     class="segment-input"><span class="segment-text">3</span></label>
+                                <label class="segment-label"><input type="radio" name="conversation" value="4"
+                                     class="segment-input" checked><span class="segment-text">4</span></label>
+                                <label class="segment-label"><input type="radio" name="conversation" value="5"
+                                     class="segment-input"><span class="segment-text">5</span></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. 授業詳細 -->
+                <div class="section-card">
+                    <h2 class="section-title"><span>📚</span> 4. 授業詳細</h2>
+
+                    <!-- タブ切り替えボタン -->
+                    <div class="flex border-b border-gray-300 mb-4">
+                        <!-- 初期状態では「教材」をアクティブにする -->
+                        <button type="button"
+                         class="tab-btn px-4 py-2 text-blue-600 border-b-2 border-blue-600 font-bold"
+                         onclick="switchTab('tab-material', this)">
+                            教材
+                        </button>
+                        <button type="button" class="tab-btn px-4 py-2 text-gray-500 hover:text-blue-600 font-medium"
+                         onclick="switchTab('tab-independent', this)">
+                            自主制作
+                        </button>
+                        <button type="button" class="tab-btn px-4 py-2 text-gray-500 hover:text-blue-600 font-medium"
+                         onclick="switchTab('tab-competitive', this)">
+                            競技プログラミング
+                        </button>
+                    </div>
+
+                    <!-- タブコンテンツ領域 -->
+                    <div id="tab-contents">
+                        <!-- 【タブ1】教材（初期表示） -->
+                        <div id="tab-material" class="tab-pane block">
+                            <!-- 最上段: 教材（言語） / 章 / スライド名 / 教材進捗 -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                                <div>
+                                    <label class="label-wrap">
+                                        教材（言語）
+                                        <span class="tooltip">(?)<span
+                                             class="tooltip-text">使用した教材の言語を選択してください</span></span>
+                                    </label>
+                                    <select id="materialCategory" class="form-input" onchange="updateMaterialOptions()">
+                                        <option value="">選択してください</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="label-wrap">
+                                        章
+                                        <span class="tooltip">(?)<span
+                                             class="tooltip-text">本日到達した章を選択してください<br>複数の章をまたいだ場合は最後に到達した章を選んでください</span></span>
+                                    </label>
+                                    <select id="materialChapter" class="form-input" onchange="updateSlideOptions()">
+                                        <option value="">言語を選択してください</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <div id="slideSelectContainer">
+                                        <label class="label-wrap">
+                                            スライド名
+                                            <span class="tooltip">(?)<span
+                                                 class="tooltip-text">本日到達した最後のスライドを選択してください<br>選択すると下にトピック一覧が表示されます</span></span>
+                                        </label>
+                                        <select id="materialSlide" class="form-input"
+                                         onchange="updateMaterialContents()">
+                                            <option value="">言語を選択してください</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="label-wrap">
+                                        教材進捗
+                                        <span class="tooltip">(?)<span
+                                             class="tooltip-text">本日進んだ最後のページ番号を半角数字のみで入力してください<br>スライド末尾まで完了した場合は最終ページ番号を入力してください</span></span>
+                                    </label>
+                                    <input type="number" id="materialProgress" class="form-input" min="0">
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="label-wrap">
+                                    教材内容（複数選択可）
+                                    <span class="tooltip">(?)<span
+                                         class="tooltip-text">本日の授業内で扱った・解説したトピックをすべてチェックしてください</span></span>
+                                </label>
+                                <div id="materialContentArea"
+                                 class="flex flex-wrap gap-2 p-3 border border-gray-300 rounded-md bg-gray-50 min-h-[3.5rem]">
+                                    <span class="text-sm text-gray-400">スライドを選択すると項目が表示されます</span>
+                                </div>
+                            </div>
+
+                            <!-- 教材外で扱ったこと (デフォルト0項目) -->
+                            <div class="mb-4">
+                                <label class="label-wrap">
+                                    上記以外で扱ったこと
+                                    <span class="tooltip">(?)<span class="tooltip-text">チェック項目以外で扱った内容や補足説明・復習事項があれば「+
+                                            追加」から記入してください</span></span>
+                                    <button id="extraMaterialAddBtn" type="button" onclick="addExtraMaterialField()"
+                                     class="ml-auto px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded hover:bg-blue-200 transition-colors">+
+                                        追加</button>
+                                </label>
+                                <div id="extraMaterialContainer" class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                    <!-- 初期状態では空 -->
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="label-wrap">
+                                    授業内容
+                                    <span class="tooltip">(?)<span
+                                         class="tooltip-text">取り組んだ手順、つまずいた箇所、指導上の工夫や生徒の反応を具体的に記入してください</span></span>
+                                </label>
+                                <textarea id="lessonContent" rows="4" class="form-input"></textarea>
+                            </div>
+                            <!-- ▲ ここまで ▲ -->
+                        </div>
+
+                        <!-- 【タブ2】自主制作 -->
+                        <div id="tab-independent" class="tab-pane hidden">
+                            <!-- 上段: 作品名 / 使用言語・ツール / 完成度(%) -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <label class="label-wrap">
+                                        作品名
+                                        <span class="tooltip">(?)<span
+                                             class="tooltip-text">制作中の作品・アプリ・ゲームのタイトルまたは概要を入力してください</span></span>
+                                    </label>
+                                    <input type="text" id="independentTitle" class="form-input">
+                                </div>
+                                <div>
+                                    <label class="label-wrap">
+                                        使用言語・ツール
+                                        <span class="tooltip">(?)<span
+                                             class="tooltip-text">制作に使用している言語・エンジン・外部ツールを記入してください</span></span>
+                                    </label>
+                                    <input type="text" id="independentTools" class="form-input">
+                                </div>
+                                <div>
+                                    <label class="label-wrap">
+                                        完成度
+                                        <span class="tooltip">(?)<span
+                                             class="tooltip-text">作品全体に対する現在の完成目安を0〜100%で入力してください<br>企画段階は10%、プロトタイプ完成は50%などが目安です</span></span>
+                                    </label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="number" id="independentProgress" class="form-input" min="0"
+                                         max="100" step="5">
+                                        <span class="text-sm font-bold text-gray-600">%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 中段: 動的追加可能な参考URL -->
+                            <div class="mb-4">
+                                <label class="label-wrap">
+                                    参考URL・資料
+                                    <span class="tooltip">(?)<span
+                                         class="tooltip-text">参考にしているWeb記事・動画・書籍名・GitHubなどのURLを「+
+                                            追加」から登録してください</span></span>
+                                    <button id="independentUrlAddBtn" type="button" onclick="addIndependentUrlField()"
+                                     class="ml-auto px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded hover:bg-blue-200 transition-colors">+
+                                        追加</button>
+                                </label>
+                                <div id="independentUrlContainer" class="grid grid-cols-1 md:grid-cols-1 gap-2">
+                                    <!-- ボタン押下により動的に追加されます -->
+                                </div>
+                            </div>
+
+                            <!-- 下段: 授業内容・進捗詳細 -->
+                            <div>
+                                <label class="label-wrap">
+                                    授業内容・制作進捗
+                                    <span class="tooltip">(?)<span
+                                         class="tooltip-text">本日実装した機能、調整した箇所、仕様変更や指導内容を具体的に記入してください</span></span>
+                                </label>
+                                <textarea id="independentContent" rows="4" class="form-input"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- 【タブ3】競技プログラミング -->
+                        <div id="tab-competitive" class="tab-pane hidden">
+                            <!-- 上段: 使用サイト / 使用言語 / レート・ランク -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <label class="label-wrap">
+                                        使用サイト
+                                        <span class="tooltip">(?)<span
+                                             class="tooltip-text">主に取り組んだ競技プログラミングサイトや問題集を選択してください</span></span>
+                                    </label>
+                                    <select id="competitiveSite" class="form-input">
+                                        <option value="">選択してください</option>
+                                        <option value="AtCoder">AtCoder</option>
+                                        <option value="Paiza">Paiza</option>
+                                        <option value="LeetCode">LeetCode</option>
+                                        <option value="yukicoder">yukicoder</option>
+                                        <option value="鉄則本・問題集">鉄則本・問題集</option>
+                                        <option value="その他">その他</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="label-wrap">
+                                        使用言語
+                                        <span class="tooltip">(?)<span
+                                             class="tooltip-text">解答コードの作成に使用したプログラミング言語を入力してください</span></span>
+                                    </label>
+                                    <input type="text" id="competitiveLang" class="form-input">
+                                </div>
+                                <div>
+                                    <label class="label-wrap">
+                                        現在のレート・ランク
+                                        <span class="tooltip">(?)<span
+                                             class="tooltip-text">現時点のレートやランクを入力してください<br>未参加・未取得の場合は空欄で構いません</span></span>
+                                    </label>
+                                    <input type="text" id="competitiveRank" class="form-input">
+                                </div>
+                            </div>
+
+                            <!-- 中段: 動的追加可能な取り組んだ問題 -->
+                            <div class="mb-4">
+                                <label class="label-wrap">
+                                    取り組んだ問題・問題番号
+                                    <span class="tooltip">(?)<span class="tooltip-text">本日取り組んだ問題番号やコンテスト名を「+
+                                            追加」から1問ずつ記入してください</span></span>
+                                    <button id="competitiveProblemAddBtn" type="button"
+                                     onclick="addCompetitiveProblemField()"
+                                     class="ml-auto px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded hover:bg-blue-200 transition-colors">+
+                                        追加</button>
+                                </label>
+                                <div id="competitiveProblemContainer" class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                    <!-- ボタン押下により動的に入力行が追加されます -->
+                                </div>
+                            </div>
+
+                            <!-- 下段: 授業内容・解説メモ -->
+                            <div>
+                                <label class="label-wrap">
+                                    授業内容・解法メモ
+                                    <span class="tooltip">(?)<span
+                                         class="tooltip-text">扱ったアルゴリズム・データ構造、思考のつまずき、解説したポイントや計算量の工夫などを記入してください</span></span>
+                                </label>
+                                <textarea id="competitiveContent" rows="4" class="form-input"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. トラブル・エラー状況 -->
+                <div class="section-card">
+                    <h2 class="section-title"><span>🚨</span> 5. トラブル・エラー状況</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="label-wrap">
+                                発生したエラー
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">授業中に起きたコードのバグ、環境トラブル、PC不具合などを具体的に記入してください<br>エラー名や症状があると原因が追いやすくなります</span></span>
+                            </label>
+                            <textarea id="errorOccurred" rows="2" class="form-input"></textarea>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                解決済みのエラー
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">発生したエラーのうち、授業内に解決できたものと「どう直したか（原因・対処法）」を記入してください</span></span>
+                            </label>
+                            <textarea id="errorResolved" rows="2" class="form-input"></textarea>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                未解決のエラー
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">次回以降に持ち越しとなったバグや未解決の課題があれば必ず記入してください<br>試したこと・残っている仮説も書くと引き継ぎがスムーズです</span></span>
+                            </label>
+                            <textarea id="errorUnresolved" rows="2" class="form-input"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. フィードバック・次回予定 -->
+                <div class="section-card">
+                    <h2 class="section-title"><span>📝</span> 6. フィードバック・次回予定</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="label-wrap">
+                                技術・知識面で良かった点
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">文法理解、ツール操作、タイピング、新しい概念の定着などスキル面で成長が見られた点を具体的に記入してください</span></span>
+                            </label>
+                            <textarea id="goodPointsTech" rows="2" class="form-input"></textarea>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                思考・問題解決で良かった点
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">エラー原因の推測、デバッグの工夫、自分なりのアレンジや設計力など、考え方・進め方で良かった点を記入してください</span></span>
+                            </label>
+                            <textarea id="goodPointsThinking" rows="2" class="form-input"></textarea>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                学習姿勢・コミュニケーションで良かった点
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">集中力、積極的な質問、自分の言葉での説明、粘り強さなど、取り組み姿勢で良かった点を記入してください</span></span>
+                            </label>
+                            <textarea id="goodPointsAttitude" rows="2" class="form-input"></textarea>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="label-wrap">
+                                改善点・アドバイス
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">今後さらに伸ばせるポイントや、気をつけたい習慣・次につながる前向きなアドバイスを記入してください</span></span>
+                            </label>
+                            <textarea id="advice" rows="2" class="form-input"></textarea>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                次回の予定
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">次回の授業で最初に取り組む内容や目標を具体的に記入してください<br>途中から再開する場合は再開箇所も明記してください</span></span>
+                            </label>
+                            <textarea id="nextSchedule" rows="2" class="form-input"></textarea>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                次回までの宿題
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">出題した宿題・復習内容を記入してください<br>出題していない場合は「なし」と記入してください</span></span>
+                            </label>
+                            <textarea id="homework" rows="2" class="form-input"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. その他 -->
+                <div class="section-card">
+                    <h2 class="section-title"><span>💬</span> 7. その他</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="label-wrap">
+                                雑談内容
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">授業中の雑談や生徒の興味・関心（好きなゲーム、学校行事、部活など）を記入してください<br>次回以降のコミュニケーションのきっかけに活用します</span></span>
+                            </label>
+                            <textarea id="chatter" rows="2" class="form-input"></textarea>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                注意事項・懸念点
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">指導上の配慮事項、進度の遅れ、モチベーション低下の兆候、環境面の懸念などがあれば記入してください</span></span>
+                            </label>
+                            <textarea id="concerns" rows="2" class="form-input"></textarea>
+                        </div>
+                        <div>
+                            <label class="label-wrap">
+                                連絡事項
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">職員・他講師への引き継ぎ事項、保護者への報告・確認依頼事項などを記入してください</span></span>
+                            </label>
+                            <textarea id="note" rows="2" class="form-input"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- アクションボタン群 -->
+                <div class="pt-4 space-y-4">
+                    <button type="button" onclick="generateAndCopy()"
+                     class="w-full bg-blue-600 text-white font-bold py-4 px-4 rounded-lg hover:bg-blue-700 transition duration-200 shadow-lg text-xl flex justify-center items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                         stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                             d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                        </svg>
+                        データを生成してコピー
+                    </button>
+                    <p id="copyMessage"
+                     class="text-green-600 text-center text-lg font-bold min-h-[1.75rem] opacity-0 transition-opacity duration-300">
+                        ✅ コピー完了！スプレッドシートに貼り付けてください。</p>
+
+                    <hr class="border-gray-300 my-4">
+
+                    <button type="button" onclick="resetForNextStudent()"
+                     class="w-full bg-gray-200 text-gray-700 font-bold py-3 px-4 rounded-lg hover:bg-gray-300 transition duration-200 border border-gray-300 flex justify-center items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                         stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                             d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        次の生徒の入力へ（日付・講師名等を残してクリア）
+                    </button>
+                </div>
+
+                <!-- 生成結果プレビュー -->
+                <div id="outputArea" class="mt-8 hidden border-t-2 border-dashed border-gray-300 pt-6">
+                    <h2 class="text-lg font-bold text-gray-800 mb-2">生成結果プレビュー</h2>
+                    <textarea id="outputText" rows="2"
+                     class="w-full p-2 border border-gray-300 rounded bg-gray-50 text-xs font-mono" readonly></textarea>
+                </div>
+            </form>
+        </div>
+
+        <script>
+            // デバッグ機能フラグ（本番運用時は false にする）
+            const DEBUG_MODE = false;
+
+            // ランダムプレースホルダーの候補リスト
+            const placeholders = {
+                instructor: [
+                    "例: 山田 太郎",
+                    "例: 佐藤 花子",
+                    "例: 鈴木 一郎",
+                    "例: 高橋 美咲",
+                    "例: 伊藤 健太"
+                ],
+                typingService: [
+                    "例: 寿司打",
+                    "例: Popタイピング",
+                    "例: e-typing",
+                    "例: マイタイピング",
+                    "例: Playgram Typing"
+                ],
+                typingRecord: [
+                    "例: 3000円コース 2800円（ミス少なめ）",
+                    "例: 5000円コース お得500円・自己ベスト更新",
+                    "例: 1200粒 / 正確率96%",
+                    "例: スコア250（B+）",
+                    "例: 腕試しレベルチェック スコア180"
+                ],
+                materialProgress: [
+                    "例: 15",
+                    "例: 24",
+                    "例: 8",
+                    "例: 32",
+                    "例: 12"
+                ],
+                lessonContent: [
+                    "例: 前回の変数の復習を行った後、if文を使った条件分岐のスクリプトを作成しました。",
+                    "例: ループ処理の仕組みでつまずいたため、紙に動きを書き出して整理したところ理解できました。",
+                    "例: 終始集中して取り組み、予定していたスライドを最後まで完了し、簡単なアレンジにも挑戦しました。",
+                    "例: 関数の引数と戻り値の考え方を具体例を交えて解説し、演習問題を自力で実装できました。",
+                    "例: 教材に沿ってプレイヤーの移動と当たり判定を実装。動作確認までスムーズに進みました。"
+                ],
+                extraMaterialInput: [
+                    "例: 変数のスコープについての補足説明",
+                    "例: コンソール出力を使ったデバッグ方法",
+                    "例: ショートカットキー（コピー＆ペースト・保存）の練習",
+                    "例: 座標系（X/Y/Z軸）の復習",
+                    "例: 命名規則とコメントの書き方"
+                ],
+                independentTitle: [
+                    "例: 宇宙探検シューティングゲーム",
+                    "例: （仮）2D横スクロールアクション",
+                    "例: 学校のテスト対策クイズアプリ",
+                    "例: オリジナルタイピング練習ゲーム",
+                    "例: 迷路脱出パズルアドベンチャー"
+                ],
+                independentTools: [
+                    "例: Unity, C#",
+                    "例: Python, Pygame",
+                    "例: HTML, CSS, JavaScript",
+                    "例: Godot, GDScript",
+                    "例: Scratch, Canva（素材作成）"
+                ],
+                independentProgress: [
+                    "例: 20",
+                    "例: 45",
+                    "例: 60",
+                    "例: 75",
+                    "例: 90"
+                ],
+                independentUrlInput: [
+                    "例: https://example.com/unity-tutorial",
+                    "例: https://github.com/username/project-repo",
+                    "例: https://www.youtube.com/watch?v=example",
+                    "例: https://docs.python.org/ja/3/",
+                    "例: https://example.com/free-bgm-assets"
+                ],
+                independentContent: [
+                    "例: ステージ2のマップを作成し、敵キャラクターの巡回ロジックを実装しました。",
+                    "例: タイトル画面とゲームオーバー画面を追加し、シーン遷移が正しく動くことを確認しました。",
+                    "例: キャラクターのジャンプ挙動とアニメーションの切り替えタイミングを調整しました。",
+                    "例: スコア加算とハイスコア保存機能を実装し、テストプレイでバランスを調整しました。",
+                    "例: UIレイアウトを見直し、ボタンの配置と文字サイズを操作しやすい形に改善しました。"
+                ],
+                competitiveLang: [
+                    "例: Python (PyPy3)",
+                    "例: C++",
+                    "例: Java",
+                    "例: C#",
+                    "例: Rust"
+                ],
+                competitiveRank: [
+                    "例: AtCoder レート 420（灰）",
+                    "例: AtCoder レート 850（緑）",
+                    "例: Paiza ランク C",
+                    "例: Paiza ランク B",
+                    "例: なし（練習中）"
+                ],
+                competitiveProblemInput: [
+                    "例: ABC350 A問題 (AC)",
+                    "例: ABC350 B問題 (AC)",
+                    "例: 鉄則本 A05 (自力AC)",
+                    "例: Paiza Cランク問題 C099 (AC)",
+                    "例: ABC348 C問題 (TLE→解説後AC)"
+                ],
+                competitiveContent: [
+                    "例: AtCoder過去問のA・B問題を計3問解き、標準入力の受け取り方と配列操作を復習しました。",
+                    "例: 全探索でTLE（時間切れ）になった問題について、計算量を見積もり辞書型を使った高速化を解説しました。",
+                    "例: 累積和の基本パターンを学び、類題でインデックスのずれに気をつけながら実装できました。",
+                    "例: 二分探索の境界条件の立て方を図解で整理し、自力でACまでたどり着けました。",
+                    "例: 文字列処理の問題でコーナーケース（空文字・最大長）の見落としに気づく練習を行いました。"
+                ],
+                errorOccurred: [
+                    "例: スペースキーを押しても弾が発射されないバグが発生",
+                    "例: NullReferenceException が出てゲームが停止した",
+                    "例: SyntaxError / IndentationError が発生して実行できなかった",
+                    "例: 画面遷移後にスコアが初期化されず前回の値が残ってしまった",
+                    "例: なし"
+                ],
+                errorResolved: [
+                    "例: Inspector上のPrefab参照漏れが原因と判明し、再設定して解決",
+                    "例: 全角スペースとインデントのずれを修正して正常に動作",
+                    "例: ループの終了条件（< と <=）を修正し、配列外参照を解消",
+                    "例: 変数名のスペルミスを特定して修正完了",
+                    "例: なし"
+                ],
+                errorUnresolved: [
+                    "例: なし",
+                    "例: ジャンプ中に壁へ接触すると稀にすり抜ける現象が未解決（次回Collider設定を確認予定）",
+                    "例: BGMがシーン切り替え時に二重再生される問題が残っている",
+                    "例: 計算量改善の方針までは整理できたが、実装完了は次回持ち越し",
+                    "例: 持参PCのUnity起動が非常に重く、アップデート要検討"
+                ],
+                goodPointsTech: [
+                    "例: if文とelse ifの使い分けを正確に理解し、自力で書けていた",
+                    "例: 前回学んだ関数の定義を忘れずに使いこなせていた",
+                    "例: ホームポジションを意識してタイピング速度が大きく向上した",
+                    "例: 新しく出てきた配列（リスト）の概念をすぐに応用できていた",
+                    "例: 計算量 O(N) と O(N^2) の違いを正しく判断できていた"
+                ],
+                goodPointsThinking: [
+                    "例: エラーメッセージの行番号を自分で確認し、原因を特定できた",
+                    "例: 動かなくなる前にprint出力で値を確認する習慣がついてきた",
+                    "例: 教材そのままではなく、難易度調整など独自の工夫を考えられた",
+                    "例: 大きな課題を「移動」「当たり判定」「スコア」に分解して取り組めた",
+                    "例: 反例（テストケース）を自分で作ってバグに気づくことができた"
+                ],
+                goodPointsAttitude: [
+                    "例: 90分間ほとんど途切れることなく高い集中力で取り組めていた",
+                    "例: わからない箇所を「どこまで分かって何が不明か」言語化して質問できた",
+                    "例: バグが続けて出ても投げ出さず、粘り強く試行錯誤していた",
+                    "例: 完成した機能を嬉しそうに説明してくれ、意欲的に改善案を出していた",
+                    "例: 講師のアドバイスを素直に受け入れ、すぐにコードへ反映できていた"
+                ],
+                advice: [
+                    "例: 中括弧 {} の対応やインデントを揃える癖をつけるとミスが減ります",
+                    "例: エラーが出たらすぐ書き換えず、まずはエラー文の最後の行を読む習慣をつけましょう",
+                    "例: 変数名を a, b ではなく役割が分かる英語名にすると後から見返しやすくなります",
+                    "例: 機能を1つ追加するごとにこまめに保存・動作確認するとバグの原因を絞りやすいです",
+                    "例: コードを書き始める前に、処理の流れを箇条書きで整理してから実装してみましょう"
+                ],
+                nextSchedule: [
+                    "例: 第2章 スライド3（敵キャラクターの自動移動）の続き（p.12〜）",
+                    "例: 自主制作ゲームの当たり判定とHPゲージUIの実装",
+                    "例: 本日未解決だった壁すり抜けバグの修正後、効果音を追加",
+                    "例: ABC過去問のC問題に2問挑戦し、辞書・集合の使い方を定着させる",
+                    "例: 作品の最終調整と、発表会に向けたデモプレイ・説明練習"
+                ],
+                homework: [
+                    "例: なし",
+                    "例: 今回出てきた英単語（score, speed, target）のスペルを確認してくる",
+                    "例: 自主制作で登場させる敵キャラのアイデアをメモしてくる",
+                    "例: 寿司打3000円コースを自宅で2〜3回練習してくる",
+                    "例: 今日解説したB問題を、解説を見ずに最初からもう一度書き直してみる"
+                ],
+                chatter: [
+                    "例: 来週の学校の文化祭でクラス展示を準備している話",
+                    "例: 最近ハマっているインディーゲーム（システムやBGMの良さ）の話",
+                    "例: 部活の大会が近く、練習を頑張っている話",
+                    "例: 週末に家族と出かけたイベントの話",
+                    "例: 自宅で作りたいミニゲームのアイデアについて盛り上がった"
+                ],
+                concerns: [
+                    "例: なし",
+                    "例: テスト期間前で少し疲れ気味の様子だったため、次回もペース配分に配慮が必要",
+                    "例: ローマ字入力に迷う場面が多く、タイピング練習を毎回5分は確保したい",
+                    "例: やりたい機能が増えてスケジュールが押しているため、次回優先順位を一緒に整理したい",
+                    "例: 持参PCのストレージ空き容量が少なく、ビルドに時間がかかっている"
+                ],
+                note: [
+                    "例: なし",
+                    "例: お迎え時に保護者様へ本日の進捗と作品の様子を口頭で共有済み",
+                    "例: 次回は振替で別曜日のコマに参加予定（引き継ぎよろしくお願いします）",
+                    "例: レンタルPC3のマウス反応がやや鈍いため確認をお願いします",
+                    "例: 作品の発表目標日について保護者様へ連絡済み"
+                ]
+            };
+
+            // 配列からランダムに値を取得
+            function getRandomPlaceholder(key) {
+                const list = placeholders[key];
+                if (!list) return "";
+                return list[Math.floor(Math.random() * list.length)];
+            }
+
+            // プレースホルダーをセットする関数
+            function setRandomPlaceholders() {
+                const dynamicKeys = ["extraMaterialInput", "independentUrlInput", "competitiveProblemInput"];
+                Object.keys(placeholders).forEach(key => {
+                    if (!dynamicKeys.includes(key)) {
+                        const el = document.getElementById(key);
+                        if (el) el.placeholder = getRandomPlaceholder(key);
+                    }
+                });
+            }
+
+            // ページ読み込み時の初期化
+            document.addEventListener("DOMContentLoaded", () => {
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+                setRandomPlaceholders();
+                initMaterialCategory();
+
+                const savedInstructor = localStorage.getItem('instructorName');
+                if (savedInstructor) {
+                    document.getElementById('instructor').value = savedInstructor;
+                }
+
+                // デバッグ用ツールバーを使う場合はここに追加
+                const toolbar = document.getElementById("debugToolbar");
+                if (DEBUG_MODE && toolbar) {
+                    toolbar.classList.remove("hidden");
+                }
+            });
+
+            // 講師名の自動保存
+            function saveInstructor() {
+                const name = document.getElementById('instructor').value;
+                localStorage.setItem('instructorName', name);
+            }
+
+            // コマ選択時の時間自動入力
+            function updateTime() {
+                const slot = document.getElementById('classSlot').value;
+                const startTimeInput = document.getElementById('startTime');
+                const endTimeInput = document.getElementById('endTime');
+
+                if (slot) {
+                    const times = slot.split('-');
+                    startTimeInput.value = times[0];
+                    endTimeInput.value = times[1];
+                } else {
+                    startTimeInput.value = '';
+                    endTimeInput.value = '';
+                }
+            }
+
+            // 現在時刻を入力する関数
+            function setCurrentTime(targetId) {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                document.getElementById(targetId).value = `${hh}:${mm}`;
+            }
+
+            // 教材外で扱ったことの入力欄を追加する関数
+            function addExtraMaterialField() {
+                const container = document.getElementById('extraMaterialContainer');
+                const row = document.createElement('div');
+                row.className = 'flex gap-2';
+
+                const randomPh = getRandomPlaceholder("extraMaterialInput");
+
+                row.innerHTML = `
+                <input type="text" class="form-input extra-material-input flex-1" placeholder="${randomPh}">
+                <button type="button" onclick="this.parentElement.remove()" class="px-2 bg-red-100 text-red-600 font-bold rounded hover:bg-red-200 text-sm transition-colors whitespace-nowrap">削除</button>
+            `;
+                container.appendChild(row);
+            }
+
+            // 参考URLの入力欄を追加する関数
+            function addIndependentUrlField() {
+                const container = document.getElementById('independentUrlContainer');
+                const row = document.createElement('div');
+                row.className = 'flex gap-2';
+
+                const randomPh = getRandomPlaceholder("independentUrlInput");
+
+                row.innerHTML = `
+                    <input type="url" class="form-input independent-url-input flex-1" placeholder="${randomPh}">
+                    <button type="button" onclick="this.parentElement.remove()" class="px-2 bg-red-100 text-red-600 font-bold rounded hover:bg-red-200 text-sm transition-colors whitespace-nowrap">削除</button>
+            `;
+                container.appendChild(row);
+            }
+
+            // 取り組んだ問題の入力欄を追加する関数
+            function addCompetitiveProblemField() {
+                const container = document.getElementById('competitiveProblemContainer');
+                const row = document.createElement('div');
+                row.className = 'flex gap-2';
+
+                const randomPh = getRandomPlaceholder("competitiveProblemInput");
+
+                row.innerHTML = `
+                    <input type="text" class="form-input competitive-problem-input flex-1" placeholder="${randomPh}">
+                    <button type="button" onclick="this.parentElement.remove()" class="px-2 bg-red-100 text-red-600 font-bold rounded hover:bg-red-200 text-sm transition-colors whitespace-nowrap">削除</button>
+            `;
+                container.appendChild(row);
+            }
+
+            // タイピング未実施時の入力制限制御
+            function toggleTypingFields() {
+                const isUnimplemented = document.getElementById('typing').value === '未実施';
+                const serviceInput = document.getElementById('typingService');
+                const recordInput = document.getElementById('typingRecord');
+
+                serviceInput.disabled = isUnimplemented;
+                recordInput.disabled = isUnimplemented;
+                if (isUnimplemented) {
+                    serviceInput.value = '';
+                    recordInput.value = '';
+                }
+            }
+
+            // タブ切り替え処理
+            function switchTab(targetTabId, clickedButton) {
+                // 1. すべてのタブコンテンツを非表示にする
+                const panes = document.querySelectorAll('.tab-pane');
+                panes.forEach(pane => {
+                    pane.classList.remove('block');
+                    pane.classList.add('hidden');
+                });
+
+                // 2. すべてのタブボタンを非アクティブ状態にする
+                const buttons = document.querySelectorAll('.tab-btn');
+                buttons.forEach(btn => {
+                    btn.className = "tab-btn px-4 py-2 text-gray-500 hover:text-blue-600 font-medium";
+                });
+
+                // 3. クリックされたタブコンテンツを表示する
+                const targetPane = document.getElementById(targetTabId);
+                if (targetPane) {
+                    targetPane.classList.remove('hidden');
+                    targetPane.classList.add('block');
+                }
+
+                // 4. クリックされたタブボタンをアクティブ状態にする
+                clickedButton.className = "tab-btn px-4 py-2 text-blue-600 border-b-2 border-blue-600 font-bold";
+            }
+
+            const lessonData = {
+                "JavaScript/HTML/CSS": {
+                    "第1章 始めよう": {
+                        "第2回 初めてのJavaScript": ["準備中"],
+                        "第3回 初めてのJavaScript": ["準備中"],
+                        "第4回_初めてのCSS": ["準備中"],
+                        "第5回_Webページを作ろう(前半)": ["準備中"],
+                        "第6回_Webページを作ろう(後半)": ["準備中"],
+                        "第7回_APIを実行しよう(前半)": ["準備中"],
+                        "第8回_APIを実行しよう(後半)": ["準備中"]
+                    },
+                    "第2章 サーバーサイドプログラミング": {
+                        "第1回 node.jsに慣れよう": ["準備中"],
+                        "第2回_集計処理を行うプログラム": ["準備中"],
+                        "第3回_アルゴリズムの改善": ["準備中"],
+                        "第4回_ライブラリ": ["準備中"],
+                        "第5回_Slackのボット開発": ["準備中"],
+                        "第6回_Hubot と Slack アダプタ": ["準備中"],
+                        "第7回_モジュール化された処理": ["準備中"],
+                        "第8回_ボットインターフェースとの連携": ["準備中"],
+                        "第9回_同期I/Oと非同期I/O": ["準備中"],
+                        "第10回_例外処理": ["準備中"],
+                        "第11回_HTTPサーバー": ["準備中"],
+                        "第12回_ログ": ["準備中"]
+                    },
+                    "第3章 React": {
+                        "React 第0回 必要なJavaScript知識をおさらいしよう": ["準備中"],
+                        "React 第1回 Reactを使ってみよう": ["準備中"],
+                        "React 第2回 関数型プログラミングを学ぼう": ["準備中"],
+                        "React 第3回 JSXを学ぼう": ["準備中"],
+                        "React 第4回 ステートについて学ぼう": ["準備中"],
+                        "React 第5回 フックについて学ぼう": ["準備中"],
+                        "第6回_Todoアプリを作ろう": ["準備中"]
+                    },
+                    "第4章 Vue.js": {
+                        "Vue.js 第1回 Vue.jsを始めよう": ["準備中"],
+                        "Vue.js 第2回 Vue.jsでやることリストを作ろう①": ["準備中"],
+                        "Vue.js 第3回 Vue.jsでやることリストを作ろう②": ["準備中"]
+                    },
+                    "体験授業用": {
+                        "Nepps 体験授業 HTML/CSS/JavaScript ～カッコいい自己紹介ページを作ろう～": ["準備中"]
+                    }
+                },
+                "Kotlin": {
+                    "体験授業用": {
+                        "Nepps 体験授業 Kotlin ～オリジナル電卓アプリを作ろう～": ["準備中"]
+                    }
+                },
+                "Processing": {
+                    "第1章 始めよう": {
+                        "第1回 Processing初級 Processingをはじめよう": ["準備中"],
+                        "第2回 Processing初級 マウスに反応する処理を描こう": ["準備中"],
+                        "第3回 Processing初級 条件分岐を学ぼう": ["準備中"],
+                        "第4回 Processing初級 アニメーションを覚えよう": ["準備中"],
+                        "第5回 Processing初級 変数を理解しよう": ["準備中"],
+                        "第6回 Processing初級 繰り返し処理を使おう": ["準備中"],
+                        "第7回 Processing初級 画像を扱おう": ["準備中"]
+                    }
+                },
+                "Python": {
+                    "第1章 Python入門": {
+                        "第0回 プログラミング未経験の方へ": ["準備中"],
+                        "第1回 イントロダクション": ["準備中"],
+                        "第2回 Python基礎講座(リスト・条件分岐・繰り返し)": ["準備中"],
+                        "第3回 Python基礎講座(関数・クラス)": ["準備中"],
+                        "第4回 Python基礎講座(ファイル)": ["準備中"],
+                        "第4回終了後推奨 PythonKnock 〜変数・演算子・キャスト〜": ["準備中"],
+                        "第5回 Python基礎講座 ~ライブラリ[1]~": ["準備中"],
+                        "第6回 Python基礎講座 ~  ライブラリ[2]~": ["準備中"],
+                        "第7回 Python基礎講座 ~ ライブラリ[3] ~": ["準備中"],
+                        "第8回 Python基礎講座 ~  ライブラリ[4]~": ["準備中"],
+                        "第9回 Pythonで競技プログラミングを始めよう": ["準備中"],
+                        "第10回 Pythonに迷路を解かせよう": ["準備中"],
+                        "第10.5回Python3基礎認定試験対策教材": ["準備中"]
+                    },
+                    "第2章 OpenCVの理解を深めよう": {
+                        "第2章 第1回 OpenCV-Pythonチュートリアル": ["準備中"],
+                        "第2章 第2回 OpenCV-Pythonチュートリアル": ["準備中"],
+                        "第2章 第3回  OpenCV-Pythonチュートリアル  ~画像処理[1]~": ["準備中"],
+                        "第2章 第4回   OpenCV-Pythonチュートリアル   ~ 画像処理[2] ~": ["準備中"],
+                        "第2章 第5回   OpenCV-Pythonチュートリアル   ~ 画像処理[3] ~": ["準備中"],
+                        "第2章 第6回   OpenCV-Pythonチュートリアル   ~ 画像処理[4] ~": ["準備中"],
+                        "第2章 第7回   OpenCV-Pythonチュートリアル   _ 画像処理[5]特徴点 _": ["準備中"]
+                    },
+                    "第2.5章 Pyxelを使ってゲームを作ろう": {
+                        "Pyxel 第1回 環境構築とチュートリアル": ["準備中"]
+                    },
+                    "第3章 機械学習ハンズオン": {
+                        "第3章 第1回   機械学習ハンズオン   ~回帰:教師あり学習を学ぼう~": ["準備中"],
+                        "第3章 第2回 機械学習ハンズオン ~ 分類してみよう ~": ["準備中"],
+                        "第3章 第3回 機械学習ハンズオン ~ サポートベクターマシンを学ぼう ~": ["準備中"],
+                        "第3章 第4回 機械学習ハンズオン ~ 決定木を学ぼう ~": ["準備中"],
+                        "第3章 第5回 機械学習ハンズオン ~ k近傍法と画像学習を試してみよう ~": ["準備中"],
+                        "第3章 第6回 機械学習ハンズオン ~ アンサンブル法を学ぼう ~": ["準備中"],
+                        "第3章 第7回 機械学習ハンズオン ~ SIGNATE に挑戦しよう ~": ["準備中"],
+                        "第3章 第8回 Pythonで学ぶ統計学 ~ データについて考えてみよう ~": ["準備中"],
+                        "第3章 第9回 ノートPCの価格分析": ["準備中"],
+                        "第3章 第10回 データ分析に強くなろう": ["準備中"],
+                        "第3章 第11回 Pythonで学ぶ統計学 ~ データを分析してみよう ~": ["準備中"],
+                        "第3章 第12回 YouTube動画の視聴回数予測": ["準備中"],
+                        "第3章 第13回 データ分析に強くなろう〜実践編①〜": ["準備中"],
+                        "第3章 第14回 データ分析に強くなろう〜実践編②〜": ["準備中"],
+                        "第3章 第15回 データ分析に強くなろう〜実践編③〜": ["準備中"],
+                        "第3章 第16回 データ分析に強くなろう〜実践編④〜": ["準備中"],
+                        "第3章 第17回 データ分析に強くなろう〜実践編⑤〜": ["準備中"],
+                        "第3章 第18回 データ分析に強くなろう〜実践編⑥〜": ["準備中"],
+                        "第3章 第19回 データ分析に強くなろう〜実践編⑦〜": ["準備中"],
+                        "第3章 第20回 パーセプトロンの理解を深めよう": ["準備中"],
+                        "第3章 第21回 強化学習に迷路を解かせよう(方策反復法編)": ["準備中"],
+                        "第3章 第22回(高難度注意) 強化学習に迷路を解かせよう (価値反復法編)": ["準備中"],
+                        "第3章 第23回 Q学習でいろんな問題を解こう": ["準備中"]
+                    },
+                    "第4章 Django (v3.1版)": {
+                        "Django 第1回 環境構築とビューについて": ["準備中"],
+                        "Django 第2回 テンプレートを使ってみよう！(前編)": ["準備中"],
+                        "Django 第3回 テンプレートを使ってみよう！(後編)": ["準備中"],
+                        "Django 第4回 ブログアプリケーションを作ろう(前編)": ["準備中"],
+                        "Django 第5回 ブログアプリケーションを作ろう(後編)": ["準備中"],
+                        "Django 第6回 レビューアプリケーションを作ろう(前編)": ["準備中"],
+                        "Django 第7回 レビューアプリケーションを作ろう(中編)": ["準備中"],
+                        "Django 第8回 レビューアプリケーションを作ろう(後編)": ["準備中"],
+                        "Django 第9回 アカウントに関する機能を学ぼう": ["準備中"],
+                        "Django 第10回 外部に作品を公開しよう": ["準備中"],
+                        "Django 第11回 SNSアプリを作ろう(1)": ["準備中"],
+                        "Django 第12回 SNSアプリを作ろう(2)": ["準備中"],
+                        "Django 第13回 SNSアプリを作ろう(3)": ["準備中"],
+                        "Django 第14回 SNSアプリを作ろう(4)": ["準備中"],
+                        "Django 第15回 チャットアプリを作ろう (前編)": ["準備中"],
+                        "Django 第16回 チャットアプリを作ろう (後編)": ["準備中"]
+                    },
+                    "第4章 Django (v5.2版)": {
+                        "Django 第1回 環境構築とビューについて": ["準備中"],
+                        "Django 第2回 テンプレートを使ってみよう！(前編)": ["準備中"],
+                        "Django 第3回 テンプレートを使ってみよう！(後編)": ["準備中"],
+                        "Django 第4回 ブログアプリケーションを作ろう(前編)": ["準備中"],
+                        "Django 第5回 ブログアプリケーションを作ろう(後編)": ["準備中"],
+                        "Django 第6回 レビューアプリケーションを作ろう(前編)": ["準備中"],
+                        "Django 第7回 レビューアプリケーションを作ろう(中編)": ["準備中"],
+                        "Django 第8回 レビューアプリケーションを作ろう(後編)": ["準備中"],
+                        "Django 第9回 アカウントに関する機能を学ぼう": ["準備中"],
+                        "Django 第10回 外部に作品を公開しよう": ["準備中"],
+                        "Django 第11回 SNSアプリを作ろう(1)": ["準備中"],
+                        "Django 第12回 SNSアプリを作ろう(2)": ["準備中"],
+                        "Django 第13回 SNSアプリを作ろう(3)": ["準備中"],
+                        "Django 第14回 SNSアプリを作ろう(4)": ["準備中"],
+                        "Django 第15回 チャットアプリを作ろう (前編)": ["準備中"],
+                        "Django 第16回 チャットアプリを作ろう (後編)": ["準備中"]
+                    },
+                    "イベント/2021_夏イベント": {
+                        "[保護者向け]Python初めての機械学習【サマースクール】": ["準備中"],
+                        "[生徒向け]Python初めての機械学習【サマースクール】": ["準備中"]
+                    },
+                    "イベント/2025_夏イベント/じゃんけんAI制作": {
+                        "Python初めての機械学習【サマースクール】": ["準備中"]
+                    },
+                    "イベント/2025_夏イベント/モーションキャプチャAI制作": {
+                        "mediapipe体験教材": ["準備中"],
+                        "【講師用】mediapipe環境構築": ["準備中"]
+                    },
+                    "体験授業/(有料)AzureのFace APIを学ぼう": {
+                        "AI/機械学習 体験授業 顔の表情を認識してみよう": ["準備中"]
+                    },
+                    "体験授業/Pythonを学ぼう": {
+                        "体験授業 AI/機械学習~Pythonプログラミングを体験しよう~": ["準備中"]
+                    }
+                },
+                "Roblox": {
+                    "イベント教材/2025年_冬イベント/迷路ゲームを作ろう": {
+                        "第1回_迷路ゲームを作ろう！": ["準備中"],
+                        "第2回_迷路ゲームを作ろう！": ["準備中"],
+                        "第3回_迷路ゲームを作ろう！": ["準備中"],
+                        "第4回_迷路ゲームを作ろう！": ["準備中"]
+                    },
+                    "イベント教材/2026年_春イベント/迷路ゲームを作ろう": {
+                        "第1回_迷路ゲームを作ろう！": ["準備中"],
+                        "第2回_迷路ゲームを作ろう！": ["準備中"],
+                        "第3回_迷路ゲームを作ろう！": ["準備中"],
+                        "第4回_迷路ゲームを作ろう！": ["準備中"]
+                    },
+                    "体験授業": {
+                        "(入門)Robloxで初めてのプログラミング": ["準備中"],
+                        "(発展)迷路ゲームを作ろう！": ["準備中"]
+                    },
+                    "通常教材/0_入門向け/1_卓球ゲームを作ろう！": {
+                        "第1〜3回_卓球ゲームを作ろう！": ["準備中"]
+                    },
+                    "通常教材/0_入門向け/2_サッカーゲームを作ろう！": {
+                        "第1〜5回_サッカーゲームを作ろう！": ["準備中"]
+                    },
+                    "通常教材/1_横スクロールアクションゲーム": {
+                        "横スクロールアクションゲームを作ろう！": ["準備中"]
+                    },
+                    "通常教材/2_迷路ゲーム": {
+                        "迷路ゲームを作ろう！": ["準備中"]
+                    },
+                    "通常教材/3_射撃ゲーム": {
+                        "射撃ゲームを作ろう！": ["準備中"]
+                    },
+                    "通常教材/4_スピードランナーゲーム": {
+                        "スピードランナーゲームを作ろう！": ["準備中"]
+                    }
+                },
+                "Ruby": {
+                    "体験授業用": {
+                        "Nepps 体験授業 RubyをProgateで学ぶ": ["準備中"]
+                    }
+                },
+                "Scratch": {
+                    "第0章 Scratchの操作に慣れよう": {
+                        "第1回 はじめましてscratch！": ["準備中"],
+                        "第2回 アイスクリームを作ろう": ["準備中"],
+                        "第3回 10秒ぴったり当てゲームを作ろう": ["準備中"],
+                        "第4回 Scratch動物園を作ろう": ["準備中"],
+                        "第5回 卓球ゲームを作ろう": ["準備中"]
+                    },
+                    "第1章 ゲームづくりを始めよう": {
+                        "第1回 はじめまして！scratch": ["準備中"],
+                        "第2回 スプライトを自由に動かそう！": ["準備中"],
+                        "第3回 りんごキャッチゲームを作ろう！": ["準備中"],
+                        "第4回 ゲームを楽しくしよう": ["準備中"],
+                        "第5回 ゲームを難しくしよう！": ["準備中"],
+                        "第6回 ゲームを作り込もう！": ["準備中"],
+                        "第7回 自分だけのオリジナルに改造しよう。": ["準備中"]
+                    },
+                    "第2章 オリジナル要素のあるゲームを制作しよう": {
+                        "第1回 自分だけのスプライトをえがこう": ["準備中"],
+                        "第2回 敵と戦ってみよう！": ["準備中"],
+                        "第3回 ステージ作りの練習をしよう！": ["準備中"],
+                        "第4回 ゲームを拡張しよう": ["準備中"],
+                        "第5回 クイズゲームを作ろう": ["準備中"],
+                        "第6回 パズルゲームを作ろう": ["準備中"],
+                        "第7回 色ぬり陣地とりゲームを作ろう": ["準備中"],
+                        "第8回 Scratchにあるゲームを遊んでみよう": ["準備中"],
+                        "第9回 Scratchにあるゲームを改造してみよう": ["準備中"],
+                        "6 games in 1のフローチャート": ["準備中"]
+                    },
+                    "第3章 数学的思考力を養おう": {
+                        "第1回 Scratch応用 正多角形を描こう": ["準備中"],
+                        "第2回 Scratch応用 円や曲線を描こう": ["準備中"],
+                        "第3回 Scratch応用 フラクタル図形を描こう": ["準備中"],
+                        "第4回 Scratch応用 弾幕シューティングゲームを作ろう 準備編": ["準備中"],
+                        "第5回 Scratch応用 弾幕シューティングゲームを作ろう 敵編": ["準備中"],
+                        "第6回 Scratch応用 弾幕シューティングゲームを作ろう ボス編": ["準備中"]
+                    },
+                    "イベント用/2019_GW": {
+                        "2Dアクションゲームを作ろう！": ["準備中"]
+                    },
+                    "イベント用/2019_夏イベント": {
+                        "2Dアクションゲームを作ろう！scratch/夏": ["準備中"]
+                    },
+                    "イベント用/2023_夏イベント": {
+                        "Scratch_2Dアクションゲームを作ろう！": ["準備中"]
+                    },
+                    "イベント用/2024_春イベント": {
+                        "スイカゲーム風ゲームを作ろう！(1)": ["準備中"],
+                        "スイカゲーム風ゲームを作ろう！(2)": ["準備中"]
+                    },
+                    "体験授業用": {
+                        "N Code Labo 体験授業 Scratch低学年用 ～風船割りゲームを作ろう～": ["準備中"],
+                        "N Code Labo 体験授業 Scratch高学年用 ～洋風シューティングゲームを作ろう～": ["準備中"],
+                        "Nepps 体験授業 Scratch ～魔術師に攻撃魔法を教えよう～": ["準備中"]
+                    },
+                    "体験授業用/20190616_親子体験": {
+                        "親子でプログラミング体験": ["準備中"]
+                    },
+                    "体験授業用/20190928_親子体験": {
+                        "Scratch 親子体験〜色ぬり陣地ゲームを作ろう!!〜": ["準備中"]
+                    },
+                    "練習問題": {
+                        "20250609.pptx": ["準備中"]
+                    },
+                    "練習問題/20250421": {
+                        "20250421": ["準備中"]
+                    },
+                    "練習問題/20250428": {
+                        "20250428": ["準備中"]
+                    },
+                    "練習問題/20250512": {
+                        "20250512": ["準備中"]
+                    },
+                    "練習問題/20250519": {
+                        "20250519": ["準備中"]
+                    },
+                    "練習問題/20250526": {
+                        "20250526": ["準備中"]
+                    },
+                    "練習問題/20250616": {
+                        "20250616": ["準備中"]
+                    }
+                },
+                "Scratch Jr": {
+                    "体験授業用": {
+                        "ScratchJr にゅうもん  〜「のりもの」うごかそう〜": ["準備中"]
+                    }
+                },
+                "Swift": {
+                    "第1章 始めよう": {
+                        "第1回 Swift言語に慣れよう 〜変数・条件分岐〜": ["準備中"],
+                        "第2回 Swift言語に慣れよう 〜配列・辞書・繰り返し〜": ["準備中"],
+                        "第3回 Swift言語に慣れよう 〜関数・クラス〜": ["準備中"],
+                        "第4回 Swift言語に慣れよう 〜列挙型・構造体・プロトコル〜": ["準備中"],
+                        "第5回 TodoListを作ろう（前編）": ["準備中"],
+                        "第6回 TodoListを作ろう（後編）": ["準備中"],
+                        "第7回 日記アプリを作ろう①": ["準備中"],
+                        "第8回 日記アプリを作ろう②": ["準備中"],
+                        "第9回 日記アプリを作ろう③": ["準備中"],
+                        "第10回 日記アプリを作ろう④": ["準備中"]
+                    },
+                    "第2章 理解を深めよう": {
+                        "Swift 第2章 第1回 カメラアプリを作ろう①": ["準備中"],
+                        "Swift 第2章 第2回 カメラアプリを作ろう②": ["準備中"],
+                        "Swift 第2章 第3回 カメラアプリを作ろう③": ["準備中"],
+                        "Swift 第2章 第4回 ニュースアプリを作ろう①": ["準備中"],
+                        "Swift 第2章 第5回 ニュースアプリを作ろう②": ["準備中"],
+                        "Swift 第2章 第6回 ニュースアプリを作ろう③": ["準備中"],
+                        "Swift 第2章 第7回 お菓子アプリを作ろう①": ["準備中"],
+                        "Swift 第2章 第8回 お菓子アプリを作ろう②": ["準備中"],
+                        "Swift 第2章 第9回 お菓子アプリを作ろう③": ["準備中"],
+                        "Swift 第2章 第10回 フードトラッカーを作ろう①": ["準備中"],
+                        "Swift 第2章 第11回 フードトラッカーを作ろう②": ["準備中"],
+                        "Swift 第2章 第12回 フードトラッカーを作ろう③": ["準備中"],
+                        "Swift 第2章 第13回 フードトラッカーを作ろう④": ["準備中"],
+                        "Swift 第2章 第14回 フードトラッカーを作ろう⑤": ["準備中"],
+                        "Swift 第2章 第15回 フードトラッカーを作ろう⑥": ["準備中"],
+                        "Swift 第2章 第16回 フードトラッカーを作ろう⑦": ["準備中"],
+                        "Swift 第2章 第18回 MapKitを使いこなそう": ["準備中"],
+                        "Swift 第2章 第19回 Webスクレイピングを習得しよう": ["準備中"],
+                        "Swift 第2章 第20回 Webスクレイピングを活用したアプリを作ろう": ["準備中"],
+                        "Swift 第2章 第21回 AIを活用したアプリを作ろう": ["準備中"],
+                        "Swift 第2章 第22回 QRコードジェネレーターを作ろう": ["準備中"],
+                        "Swift 第2章 第23回 YouTube視聴アプリを作ろう": ["準備中"],
+                        "Swift 第2章 第24回 理解度確認テスト(クラス設計・ViewController・Modal)": ["準備中"],
+                        "Swift 第2章 第25回 理解度確認テスト(ライフサイクル・UINavigationController)": ["準備中"],
+                        "Swift 第2章 第26回 SwiftUIをはじめよう!!": ["準備中"],
+                        "Swift 第2章 第27回 SwiftUIに親しもう!!": ["準備中"],
+                        "Swift 第2章 第28回 SwiftUIでリスト表示をしよう": ["準備中"],
+                        "Swift 第2章 第29回 様々なUI部品を扱おう(1)": ["準備中"],
+                        "Swift 第2章 第30回 様々なUI部品を扱おう(2)": ["準備中"],
+                        "Swift 第2章 第31回 様々なUI部品を扱おう(3)": ["準備中"],
+                        "Swift 第2章 第32回 UIの状態を管理しよう": ["準備中"],
+                        "Swift 第2章 第33回 SwiftUIでアプリを作ろう ①": ["準備中"],
+                        "Swift 第2章 第34回 SwiftUIでアプリを作ろう ②": ["準備中"],
+                        "Swift 第2章 第35回 SwiftUIでアプリを作ろう ③": ["準備中"],
+                        "Swift 第2章 第36回 SwiftUIでアプリを作ろう ④": ["準備中"],
+                        "Swift 第2章 第37回 SwiftUIでアプリを作ろう ⑤": ["準備中"],
+                        "Swift 第2章 第38回 SwiftUIでアプリを作ろう ⑥": ["準備中"],
+                        "Swift 第2章 第39回 SwiftUIでアプリを作ろう⑦": ["準備中"],
+                        "Swift 第2章 第40回 SwiftUIでアプリを作ろう⑧": ["準備中"],
+                        "Swift 第2章 第41回 SwiftUIでお絵かきアプリを作ろう": ["準備中"],
+                        "Swift 第2章 第42回 SwiftUIで写真加工アプリを作ろう(1)": ["準備中"],
+                        "Swift 第2章 第43回 SwiftUIで写真加工アプリを作ろう(2)": ["準備中"]
+                    },
+                    "第3章 実践的な知識を身につけよう": {
+                        "Swift 第3章 第1回 チャットアプリを作ろう①": ["準備中"],
+                        "Swift 第3章 第2回 チャットアプリ作ろう②": ["準備中"],
+                        "Swift 第3章 第3回 チャットアプリ作ろう③": ["準備中"],
+                        "Swift 第3章 第4回 チャットアプリを作ろう④": ["準備中"],
+                        "Swift 第3章 第5回 クイズアプリを作ろう": ["準備中"]
+                    },
+                    "2019_GW": {
+                        "オリジナル占いアプリを作ろう": ["準備中"]
+                    },
+                    "体験授業用": {
+                        "N Code Labo体験授業 Swift ～オリジナル電卓アプリを作ろう～": ["準備中"],
+                        "Swift体験授業   ~ SwiftUIで数当てゲームを作ろう ~": ["準備中"]
+                    },
+                    "体験授業用/XCodeのバージョンが13以下の場合": {
+                        "N CodeLabo 体験授業 Swift ～オリジナル電卓アプリを作ろう～": ["準備中"]
+                    }
+                },
+                "Unity": {
+                    "第1章(Unity 2018版) 始めよう": {
+                        "第1回 (前編)3D迷路を作ろう!!": ["準備中"],
+                        "第2回 (後編)3D迷路を作ろう!!": ["準備中"],
+                        "第3回 (発展)3D迷路を作ろう!!": ["準備中"],
+                        "第4回 (前編)横スクロールアクションゲームを作ろう": ["準備中"],
+                        "第5回 (後編)横スクロールアクションゲームを作ろう": ["準備中"],
+                        "第6回 (前編)ブロック崩しを作ろう!!": ["準備中"],
+                        "第7回 (中編)ブロック崩しを作ろう!!": ["準備中"],
+                        "第8回 (後編)ブロック崩しを作ろう!!": ["準備中"],
+                        "第9回 ミニゲーム作りに挑戦しよう": ["準備中"],
+                        "Appendix AssetStoreを使ってみよう": ["準備中"]
+                    },
+                    "第2章(Unity 2018版) 理解を深めよう": {
+                        "Unity中級 第1回 C#に慣れよう 〜変数・条件分岐〜": ["準備中"],
+                        "Unity中級 第2回 C#に慣れよう 〜配列・リスト・辞書・繰り返し〜": ["準備中"],
+                        "Unity中級 第3回 C#に慣れよう 〜メソッド・クラス〜": ["準備中"],
+                        "Unity中級 第4回 C#に慣れよう 〜列挙型・構造体・インターフェース〜": ["準備中"],
+                        "Unity中級 第5回 縦スクロールシューティングゲームを作ろう!!": ["準備中"],
+                        "Unity中級 第6回 縦スクロールシューティングゲームを作ろう!!": ["準備中"],
+                        "Unity中級 第7回 縦スクロールシューティングゲームを作ろう!!": ["準備中"],
+                        "Unity中級 第8回 縦スクロールシューティングゲームを作ろう!!": ["準備中"],
+                        "Unity中級 第10回 繋げて消すパズルを作ろう(前編)": ["準備中"],
+                        "Unity中級 第11回繋げて消すパズルを作ろう(中編)": ["準備中"],
+                        "Unity中級 第12回繋げて消すパズルを作ろう(後編)": ["準備中"],
+                        "Unity中級 第13回ターン制バトルゲームを作ろう(前編)": ["準備中"],
+                        "Unity中級 第14回ターン制バトルゲームを作ろう(後編)": ["準備中"],
+                        "Unity中級 第15回3Dシューティングゲームを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第16回3Dシューティングゲームを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第17回3Dシューティングゲームを作ろう(第3回)": ["準備中"],
+                        "Unity中級 第18回3Dシューティングゲームを作ろう(第4回)": ["準備中"],
+                        "Unity中級 第19回リバーシを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第20回リバーシを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第20.5.1回 C#の苦手をなくそう": ["準備中"],
+                        "Unity中級 第20.5.2回 C#の苦手をなくそう": ["準備中"],
+                        "Unity中級 第21回フラッピーバードを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第22回フラッピーバードを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第23回パズルゲームを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第24回パズルゲームを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第25回パズルゲームを作ろう(第3回)": ["準備中"],
+                        "Unity中級 第26回パズルゲームを作ろう(第4回)": ["準備中"],
+                        "Unity中級 第27回パズルゲームを作ろう(第5回)": ["準備中"],
+                        "Unity中級 第28回スワイプを利用したミニゲームを作ろう": ["準備中"],
+                        "Unity中級 第30回ノベルゲームを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第30.5.1回 C#に詳しくなろう(メモリ、メソッド)": ["準備中"],
+                        "Unity中級 第30.5.2回 C#に詳しくなろう(オブジェクト指向)": ["準備中"],
+                        "Unity中級 第30.5.3回 C#に詳しくなろう(Unityとオブジェクト指向)": ["準備中"],
+                        "Unity中級 第31回ノベルゲームを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第32回 落ちてくる矢を避けるミニゲームを作ろう": ["準備中"],
+                        "Unity中級 第33回 インベントリーを作ろう(前編)": ["準備中"],
+                        "Unity中級 第34回 インベントリーを作ろう(後編)": ["準備中"],
+                        "Unity中級 第36回 オンラインマルチプレイゲーム開発入門": ["準備中"],
+                        "Unity中級 第37回 神経衰弱を作ろう(前編)": ["準備中"],
+                        "Unity中級 第38回 神経衰弱を作ろう(後編)": ["準備中"],
+                        "Unity中級 第38.5回 (特別教材)UnityでARアプリを作ってみよう": ["準備中"],
+                        "Unity中級 第39回 マインスイーパーを作ろう(前編)": ["準備中"],
+                        "Unity中級 第40回 マインスイーパーを作ろう(中編)": ["準備中"],
+                        "Unity中級 第41回 マインスイーパーを作ろう(後編)": ["準備中"],
+                        "Unity中級 第42回 Unityで学ぶゲーム数学(1)": ["準備中"],
+                        "Unity中級 第43回 Unityで学ぶゲーム数学(2)": ["準備中"],
+                        "Unity中級 第44回 スマホアクションゲームを作ろう(前編)": ["準備中"],
+                        "Unity中級 第45回 スマホアクションゲームを作ろう(中編)": ["準備中"],
+                        "Unity中級 第46回 スマホアクションゲームを作ろう(後編)": ["準備中"],
+                        "Unity中級 第47回 オンラインマルチプレイゲーム開発入門(2)": ["準備中"],
+                        "Unity中級 第48回 オンラインマルチプレイゲーム開発入門(3)": ["準備中"],
+                        "Unity中級 第49回 オンラインマルチプレイゲーム開発入門(4)": ["準備中"],
+                        "Unity中級 第50回 オンラインマルチプレイゲーム開発入門(5)": ["準備中"],
+                        "Unity中級 第51回 ゲームエフェクトを作ってみよう(1)": ["準備中"],
+                        "Unity中級 第52回 ゲームエフェクトを作ってみよう(2)": ["準備中"],
+                        "Unity中級 第53回 ゲームエフェクトを作ってみよう(3)": ["準備中"],
+                        "Unity中級 第54回 ゲームエフェクトを作ってみよう(4)": ["準備中"],
+                        "(自主制作向け教材)Unity中級 3D Game Kitを使ってみよう": ["準備中"]
+                    },
+                    "第3章(Unity 2018版) 実践的な知識を身につけよう": {
+                        "Unity上級 第1回 SFステージを1から作ろう(Probuilder)": ["準備中"],
+                        "Unity上級 第2回 SFステージを1から作ろう(テクスチャ自作)": ["準備中"],
+                        "Unity上級 第3回 Post Processingで映像を盛ろう！": ["準備中"],
+                        "Unity上級 第4回 FPSゲームを1から作ろう(ステージと弾丸)": ["準備中"],
+                        "Unity上級 第5回 FPSゲームを1から作ろう(銃の作りこみ)": ["準備中"],
+                        "Unity上級 第6回 FPSゲームを1から作ろう(ステージの作りこみと敵)": ["準備中"],
+                        "Unity上級 第7回 FPSゲームを1から作ろう(細部の作りこみ)": ["準備中"],
+                        "Unity上級 第8回 C#の理解を深めよう 〜ジェネリクス〜": ["準備中"],
+                        "Unity上級 第9回 C#の理解を深めよう 〜LINQ〜": ["準備中"],
+                        "Unity上級 第10回 UIの使い方をマスターしよう(Canvas, Text, Image, Button編)": ["準備中"],
+                        "Unity上級 第11回 DOTweenを使いこなそう！ (1)": ["準備中"],
+                        "Unity上級 第12回 DOTweenを使いこなそう！ (2)": ["準備中"],
+                        "Unity上級 第13回 クイズゲームを作ろう": ["準備中"],
+                        "Unity上級 第14回 クイズゲームを作ろう (2)": ["準備中"],
+                        "Unity上級 第15回 3D脱出ゲームを作ろう！": ["準備中"],
+                        "Unity上級 第16回 自動解析音楽ゲームを作ろう!": ["準備中"]
+                    },
+                    "第1章(Unity 2022版) 始めよう": {
+                        "第1回 (前編)3D迷路を作ろう!!": ["準備中"],
+                        "第2回 (後編)3D迷路を作ろう!!": ["準備中"],
+                        "第3回 (発展)3D迷路を作ろう!!": ["準備中"],
+                        "第4回 (前編)横スクロールアクションゲームを作ろう": ["準備中"],
+                        "第5回 (後編)横スクロールアクションゲームを作ろう": ["準備中"],
+                        "第6回 (前編)ブロック崩しを作ろう!!": ["準備中"],
+                        "第7回 (中編)ブロック崩しを作ろう!!": ["準備中"],
+                        "第8回 (後編)ブロック崩しを作ろう!!": ["準備中"],
+                        "第9回 ミニゲーム作りに挑戦しよう": ["準備中"],
+                        "第10回 オブジェクトタワーバトルを作ろう": ["準備中"],
+                        "第11回 ぼうつかみゲームを作ろう": ["準備中"],
+                        "第12回 ストップウォッチゲーム": ["準備中"]
+                    },
+                    "第2章(Unity 2022版) 理解を深めよう": {
+                        "Unity中級 第1回(推奨教材) C#に慣れよう 〜変数・条件分岐〜": ["準備中"],
+                        "Unity中級 第2回(推奨教材) C#に慣れよう 〜配列・リスト・辞書・繰り返し〜": ["準備中"],
+                        "Unity中級 第3回(推奨教材) C#に慣れよう 〜メソッド・クラス〜": ["準備中"],
+                        "Unity中級 第4回(推奨教材) C#に慣れよう 〜列挙型・構造体・インターフェース〜": ["準備中"],
+                        "Unity中級 第5回 TextMeshProについて知ろう": ["準備中"],
+                        "Unity中級 第6回 縦スクロールシューティングゲームを作ろう!!(第1回)": ["準備中"],
+                        "Unity中級 第7回 縦スクロールシューティングゲームを作ろう!!(第2回)": ["準備中"],
+                        "Unity中級 第8回 縦スクロールシューティングゲームを作ろう!!(第3回)": ["準備中"],
+                        "Unity中級 第9回 縦スクロールシューティングゲームを作ろう!!(第4回)": ["準備中"],
+                        "Unity中級 第10回 繋げて消すパズルを作ろう(前編)": ["準備中"],
+                        "Unity中級 第11回繋げて消すパズルを作ろう(中編)": ["準備中"],
+                        "Unity中級 第12回繋げて消すパズルを作ろう(後編)": ["準備中"],
+                        "Unity中級 第13回ターン制バトルゲームを作ろう(前編)": ["準備中"],
+                        "Unity中級 第14回ターン制バトルゲームを作ろう(後編)": ["準備中"],
+                        "Unity中級 第15回3Dシューティングゲームを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第16回3Dシューティングゲームを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第17回3Dシューティングゲームを作ろう(第3回)": ["準備中"],
+                        "Unity中級 第18回3Dシューティングゲームを作ろう(第4回)": ["準備中"],
+                        "Unity中級 第19回リバーシを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第20回リバーシを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第20.5.1回 C#の苦手をなくそう": ["準備中"],
+                        "Unity中級 第20.5.2回 C#の苦手をなくそう": ["準備中"],
+                        "Unity中級 第21回フラッピーバードを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第22回フラッピーバードを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第23回パズルゲームを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第24回パズルゲームを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第25回パズルゲームを作ろう(第3回)": ["準備中"],
+                        "Unity中級 第26回パズルゲームを作ろう(第4回)": ["準備中"],
+                        "Unity中級 第27回パズルゲームを作ろう(第5回)": ["準備中"],
+                        "Unity中級 第28回スワイプを利用したミニゲームを作ろう": ["準備中"],
+                        "Unity中級 第30回ノベルゲームを作ろう(第1回)": ["準備中"],
+                        "Unity中級 第30.5.1回 C#に詳しくなろう(メモリ、メソッド)": ["準備中"],
+                        "Unity中級 第30.5.2回 C#に詳しくなろう(オブジェクト指向)": ["準備中"],
+                        "Unity中級 第30.5.3回 C#に詳しくなろう(Unityとオブジェクト指向)": ["準備中"],
+                        "Unity中級 第31回ノベルゲームを作ろう(第2回)": ["準備中"],
+                        "Unity中級 第32回 落ちてくる矢を避けるミニゲームを作ろう": ["準備中"],
+                        "Unity中級 第33回 インベントリーを作ろう(前編)": ["準備中"],
+                        "Unity中級 第34回 インベントリーを作ろう(後編)": ["準備中"],
+                        "Unity中級 第35回 神経衰弱を作ろう(前編)": ["準備中"],
+                        "Unity中級 第36回 神経衰弱を作ろう(後編)": ["準備中"],
+                        "Unity中級 第37回 マインスイーパーを作ろう(前編)": ["準備中"],
+                        "Unity中級 第38回 マインスイーパーを作ろう(中編)": ["準備中"],
+                        "Unity中級 第39回 マインスイーパーを作ろう(後編)": ["準備中"],
+                        "Unity中級 第40回 Unityで学ぶゲーム数学(1)": ["準備中"],
+                        "Unity中級 第41回 Unityで学ぶゲーム数学(2)": ["準備中"],
+                        "Unity中級 第42回 スマホアクションゲームを作ろう(前編)": ["準備中"],
+                        "Unity中級 第43回 スマホアクションゲームを作ろう(中編)": ["準備中"],
+                        "Unity中級 第44回 スマホアクションゲームを作ろう(後編)": ["準備中"],
+                        "Unity中級 第45回 ゲームエフェクトを作ってみよう(1)": ["準備中"],
+                        "Unity中級 第46回 ゲームエフェクトを作ってみよう(2)": ["準備中"],
+                        "Unity中級 第47回 ゲームエフェクトを作ってみよう(3)": ["準備中"],
+                        "Unity中級 第48回 ゲームエフェクトを作ってみよう(4)": ["準備中"]
+                    },
+                    "第3章(Unity 2022版) 実践的な知識を身につけよう": {
+                        "Unity上級 第1回 SFステージを1から作ろう(Probuilder)": ["準備中"],
+                        "Unity上級 第2回 SFステージを1から作ろう(テクスチャ自作)": ["準備中"],
+                        "Unity上級 第3回 Volumeで映像を盛ろう！": ["準備中"],
+                        "Unity上級 第4回 C#の理解を深めよう 〜ジェネリクス〜": ["準備中"],
+                        "Unity上級 第5回 C#の理解を深めよう 〜LINQ〜": ["準備中"],
+                        "Unity上級 第6回 UIの使い方をマスターしよう(Canvas, Text, Image, Button編)": ["準備中"],
+                        "Unity上級 第7回 DOTweenを使いこなそう！ (1)": ["準備中"],
+                        "Unity上級 第8回 DOTweenを使いこなそう！ (2)": ["準備中"],
+                        "Unity上級 第9回 FPSゲームを1から作ろう(ステージと弾丸)": ["準備中"],
+                        "Unity上級 第10回 FPSゲームを1から作ろう(銃の作りこみ)": ["準備中"],
+                        "Unity上級 第11回 FPSゲームを1から作ろう(ステージの作りこみと敵)": ["準備中"],
+                        "Unity上級 第12回 FPSゲームを1から作ろう(細部の作りこみ)": ["準備中"],
+                        "Unity上級 第13回 クイズゲームを作ろう (1)": ["準備中"],
+                        "Unity上級 第14回 クイズゲームを作ろう (2)": ["準備中"],
+                        "Unity上級 第15回 パックマンを作ろう": ["準備中"],
+                        "Unity上級 第16回 3D脱出ゲームを作ろう！ （ステージの作成）": ["準備中"],
+                        "Unity上級 第17回 3D脱出ゲームを作ろう！ （ドアの作成）": ["準備中"],
+                        "Unity上級 第18回 3D脱出ゲームを作ろう！ （ギミックの作成）": ["準備中"],
+                        "Unity上級 第19回 3D脱出ゲームを作ろう！ （脱出ゲームの完成）": ["準備中"],
+                        "Unity上級 第20回 自動解析音楽ゲームを作ろう!": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2019_夏イベント/VR講座": {
+                        "夏企画 VR1日目": ["準備中"],
+                        "夏企画 VR2日目A": ["準備中"],
+                        "夏企画 VR二日目B zombie": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2019_夏イベント/基礎講座": {
+                        "Nepps夏イベント Unity入門〜3Dゲームを作ろう！〜": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2019_春イベント": {
+                        "Unityで3Dゲームを作ろう！": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2019_秋イベント": {
+                        "Neppsハロウィン Unity入門〜3Dゲームを作ろう！〜": ["準備中"],
+                        "Neppsハロウィン Unity応用〜3Dゲームを発展させよう！〜": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2020_夏イベント": {
+                        "N Code Labo夏イベント  Unity入門〜3Dゲームを作ろう！〜": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2021_夏イベント": {
+                        "[保護者向け]C#初めてのコーディング【サマースクール】": ["準備中"],
+                        "[生徒向け]C#初めてのコーディング【サマースクール】": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2021_春イベント": {
+                        "春イベント Unity入門〜3Dゲームを作ろう！〜": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2022_夏イベント": {
+                        "2022夏イベント Unity入門〜3Dゲームを作ろう！": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2022_夏イベント/Unity 2022版": {
+                        "夏イベント Unity入門〜3Dゲームを作ろう！ Unity2022 のコピー": ["準備中"]
+                    },
+                    "イベント用/2022年以前/2022_秋イベント": {
+                        "秋イベント Unity入門 〜3Dゲームを作ろう！〜": ["準備中"]
+                    },
+                    "イベント用/2023_夏イベント": {
+                        "Unity2022版_夏イベント Unity入門〜3Dゲームを作ろう！〜": ["準備中"],
+                        "夏イベント Unity入門〜3Dゲームを作ろう！〜": ["準備中"]
+                    },
+                    "イベント用/2024_KADOKAWAキッザニアイベント": {
+                        "イベント用 スイカゲームを完成させよう!": ["準備中"]
+                    },
+                    "イベント用/2024_夏イベント/カーレースゲーム": {
+                        "Unity教材 カーレースゲームを作ろう【入門編】": ["準備中"],
+                        "Unity教材 カーレースゲームを作ろう【応用編】": ["準備中"]
+                    },
+                    "イベント用/2024_春イベント/Unity": {
+                        "イベント用 スイカゲームを作ろう(前編)": ["準備中"],
+                        "イベント用 スイカゲームを作ろう(後編)": ["準備中"]
+                    },
+                    "イベント用/2025_夏イベント/くだものパズルゲーム": {
+                        "イベント用 スイカゲームを作ろう(前編)": ["準備中"],
+                        "イベント用 スイカゲームを作ろう(後編)": ["準備中"]
+                    },
+                    "イベント用/2025_夏イベント/レーシングゲーム": {
+                        "Unity教材 カーレースゲームを作ろう【入門編】": ["準備中"],
+                        "Unity教材 カーレースゲームを作ろう【応用編】": ["準備中"]
+                    },
+                    "体験授業用(Unity 2018版)": {
+                        "N Code Labo体験授業  Unity入門〜3Dゲームを作ろう！〜": ["準備中"],
+                        "N Code Labo体験授業  Unity応用〜3Dゲームを発展させよう！〜": ["準備中"]
+                    },
+                    "体験授業用(Unity 2022版)": {
+                        "N Code Labo体験授業  Unity入門〜3Dゲームを作ろう！": ["準備中"],
+                        "N Code Labo体験授業  Unity応用〜3Dゲームを発展させよう！〜 Unity2022": ["準備中"]
+                    },
+                    "環境構築用資料/Unity": {
+                        "Unity2018_Unity  事前準備マニュアル(Windows編)": ["準備中"],
+                        "Unity2018_事前準備マニュアル(Mac編)": ["準備中"],
+                        "Unity_事前準備マニュアル(Mac編)": ["準備中"],
+                        "Unity_事前準備マニュアル(Windows編)": ["準備中"]
+                    },
+                    "環境構築用資料/Visual Studio Code": {
+                        "(Mac編)UnityでVSCodeを使おう": ["準備中"],
+                        "(Windows編)UnityでVSCodeを使おう": ["準備中"],
+                        "VSCodeでdotnetプロジェクト作成 (C#勉強パート冒頭で挟むやつ)": ["準備中"]
+                    }
+                },
+                "レゴマインドストーム": {
+                    "体験授業": {
+                        "レゴマインドストーム体験授業/ロボットを自由に動かしてみよう！": ["準備中"]
+                    },
+                    "通常授業": {
+                        "第1回 レゴ・マインドストーム ～ロボットを動かそう～": ["準備中"],
+                        "第3回 レゴ・マインドストーム ～へんすうをつかってみよう～": ["準備中"],
+                        "第4回 レゴ・マインドストーム 〜ロボットに計算させよう": ["準備中"],
+                        "第5回 レゴ・マインドストーム〜光・カラーセンサーで学ぼう〜": ["準備中"]
+                    }
+                },
+                "競技プログラミング": {
+                    "第1章 始めよう": {
+                        "第1回 Nepps 競技プログラミング": ["準備中"],
+                        "第2回 Nepps 競技プログラミング": ["準備中"],
+                        "第3回 Nepps 競技プログラミング": ["準備中"],
+                        "第4回 Nepps 競技プログラミング": ["準備中"],
+                        "第5回 Nepps 競技プログラミング": ["準備中"],
+                        "第6回 Nepps 競技プログラミング": ["準備中"],
+                        "第7回 Nepps 競技プログラミング": ["準備中"],
+                        "第8回 Nepps 競技プログラミング": ["準備中"],
+                        "第9, 10回 Nepps 競技プログラミング": ["準備中"]
+                    },
+                    "第2章 理解を深めよう": {
+                        "第2章 第1回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第2回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第3回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第4回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第5回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第6回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第7回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第8回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第9回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第10, 11回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第12回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第13回 Nepps 競技プログラミング": ["準備中"],
+                        "第2章 第14回 競技プログラミング": ["準備中"],
+                        "第2章 第15回 競技プログラミング": ["準備中"],
+                        "第2章 第16回 競技プログラミング": ["準備中"],
+                        "第2章 第17回 競技プログラミング": ["準備中"],
+                        "第2章 第18回 競技プログラミング": ["準備中"],
+                        "第2章 第19回 競技プログラミング": ["準備中"],
+                        "第2章 第20, 21回 競技プログラミング": ["準備中"]
+                    },
+                    "第3章 JOIに挑戦しよう": {
+                        "第3章 第1回 JOI2012予選": ["準備中"]
+                    }
+                },
+                "講師の趣向": {
+                    "3Dモデリング/3Dプリンタ/第1章 始めよう": {
+                        "第1回 TinkerCADで猫をつくろう": ["準備中"],
+                        "第2回 blender入門": ["準備中"],
+                        "第3回 blender入門 図形で表現出来る物を作れる様になろう": ["準備中"],
+                        "第4回 blender入門 円柱で表現できる物を作れる様になろう": ["準備中"],
+                        "第5回blender入門 2種類の図形で表現できる物を作れる様になろう": ["準備中"],
+                        "第6回blender入門 UV球で表現出来る物を作れる様になろう": ["準備中"],
+                        "第7回blender入門 画像から読み込んだ物体を使おう": ["準備中"],
+                        "第8回 blender初級  猫を作ろう": ["準備中"]
+                    },
+                    "3Dモデリング/3Dプリンタ/第2章 3D造形について深く知ろう": {
+                        "第1回 blender中級 タイヤを作ろう": ["準備中"],
+                        "第2回 blender中級 バイクを作ろう(前編)": ["準備中"],
+                        "第3回 blender中級 バイクを作ろう(中編)": ["準備中"],
+                        "第4回 blender中級 バイクを作ろう(後編)": ["準備中"],
+                        "第5回blender中級 家を作ろう": ["準備中"],
+                        "第6回 blender中級 配管を作ろう": ["準備中"],
+                        "第7回 blender中級 日本刀を作ろう": ["準備中"],
+                        "第8回 blender中級 動物モデリング　前編": ["準備中"],
+                        "第9回 blender中級 動物モデリング　後編": ["準備中"],
+                        "第10回 blender中級 人間の頭部のモデリング": ["準備中"],
+                        "第11回 blender中級 レンダリング機能を使ってみよう": ["準備中"],
+                        "第12回 blender中級 ドーナツショップをつくろう（前編）": ["準備中"],
+                        "第13回 blender中級 ドーナツショップをつくろう（後編）": ["準備中"],
+                        "第14回 コーヒーカップを作ろう（前編）": ["準備中"],
+                        "第15回 コーヒーカップを作ろう（後編）": ["準備中"],
+                        "第16回 基本機能を理解しよう": ["準備中"],
+                        "第17回 スカルプト機能を理解しよう": ["準備中"],
+                        "第18回 ノードエディターを理解しよう": ["準備中"],
+                        "第19回 アニメーションを作ってみよう": ["準備中"]
+                    },
+                    "3Dモデリング/3Dプリンタ/第2章 3D造形について深く知ろう/第15回素材": {
+                        "テクスチャのリンク": ["準備中"]
+                    },
+                    "3Dモデリング/3Dプリンタ/第2章 3D造形について深く知ろう/第18回素材": {
+                        "テクスチャのリンク": ["準備中"]
+                    },
+                    "3Dモデリング/3Dプリンタ/体験授業": {
+                        "Nepps 体験授業 3Dプリンタ": ["準備中"]
+                    },
+                    "SQL": {
+                        "1_初めてのSQL": ["準備中"],
+                        "2_テーブル定義の考え方を身につけよう": ["準備中"]
+                    },
+                    "Unityのバージョン依存が強い教材": {
+                        "Unity中級 第29回TimeLineを使って登場演出を作ってみよう": ["準備中"]
+                    },
+                    "コンピューターサイエンス": {
+                        "ネットワーク入門": ["準備中"],
+                        "ネットワーク入門(組織利用編)": ["準備中"],
+                        "暗号技術": ["準備中"]
+                    },
+                    "生成AI講座": {
+                        "第1回資料": ["準備中"],
+                        "第2回資料": ["準備中"],
+                        "第3回資料": ["準備中"],
+                        "第4回資料": ["準備中"],
+                        "第5回資料": ["準備中"]
+                    },
+                    "量子プログラミング": {
+                        "第1回 量子鍵配送を実装しよう!!": ["準備中"]
+                    }
+                },
+                "資格取得講座": {
+                    "ITパスポート/2021年秋イベント": {
+                        "N Code Labo_ITパスポート試験対策(受講者用)": ["準備中"]
+                    },
+                    "ITパスポート/2022年夏イベント": {
+                        "N Code Labo_夏のITパスポート試験対策講座(受講者用)": ["準備中"]
+                    },
+                    "ITパスポート/2024年冬イベント": {
+                        "1日目_ITパスポート試験対策講座（ストラテジ系）": ["準備中"],
+                        "1日目_ITパスポート試験対策講座（テクノロジ系1）": ["準備中"],
+                        "1日目_ITパスポート試験対策講座（入門）": ["準備中"],
+                        "2日目_ITパスポート試験対策講座（テクノロジ系2）": ["準備中"],
+                        "2日目_ITパスポート試験対策講座（マネジメント系）": ["準備中"]
+                    },
+                    "ITパスポート/2024年夏イベント": {
+                        "N Code Labo_夏のITパスポート試験対策講座": ["準備中"],
+                        "N Code Labo_株式投資で築く資産形成": ["準備中"]
+                    },
+                    "ITパスポート/2025年春イベント/2025春版スライド": {
+                        "1日目_ITパスポート試験対策講座（ストラテジ系）": ["準備中"],
+                        "1日目_ITパスポート試験対策講座（テクノロジ系1）": ["準備中"],
+                        "1日目_ITパスポート試験対策講座（入門）": ["準備中"],
+                        "2日目_ITパスポート試験対策講座（テクノロジ系2）": ["準備中"],
+                        "2日目_ITパスポート試験対策講座（マネジメント系）": ["準備中"]
+                    },
+                    "基本情報技術者": {
+                        "第1回_基本情報技術者試験対策〜テクノロジ系①〜": ["準備中"],
+                        "第2回_基本情報技術者試験対策〜テクノロジ系②〜": ["準備中"]
+                    },
+                    "情報1関連": {
+                        "N Code Labo_夏の共通テスト対策講座": ["準備中"]
+                    }
+                }
+            };
+
+            // 教材（言語）のプルダウンを初期化する関数
+            function initMaterialCategory() {
+                const categorySelect = document.getElementById("materialCategory");
+
+                if (typeof lessonData === 'undefined') return;
+
+                // 初期化（「選択してください」などのデフォルトの選択肢を残す場合は適宜調整してください）
+                categorySelect.innerHTML = '<option value="">言語を選択してください</option>';
+
+                // lessonDataから言語名（第1階層のキー）を取得
+                let categories = Object.keys(lessonData);
+
+                // 言語をプルダウンに追加
+                categories.forEach(category => {
+                    const option = document.createElement("option");
+                    option.value = category;
+                    option.textContent = category;
+                    categorySelect.appendChild(option);
+                });
+            }
+
+            // 教材（言語）が変更されたときの処理
+            function updateMaterialOptions() {
+                const category = document.getElementById("materialCategory").value;
+                const chapterSelect = document.getElementById("materialChapter");
+                const slideSelect = document.getElementById("materialSlide");
+                const contentArea = document.getElementById("materialContentArea");
+
+                // 初期状態を「章を選択してください」に変更
+                chapterSelect.innerHTML = '<option value="">章を選択してください</option>';
+                slideSelect.innerHTML = '<option value="">章を選択してください</option>';
+                contentArea.innerHTML = '<span class="text-sm text-gray-400">スライドを選択すると項目が表示されます</span>';
+
+                // lessonDataの3階層構造に合わせて「章」を抽出
+                if (category && lessonData[category]) {
+                    const chapters = Object.keys(lessonData[category]); // 第2階層（章）のキーを取得
+
+                    chapters.forEach(ch => {
+                        const option = document.createElement("option");
+                        option.value = ch;
+                        option.textContent = ch;
+                        chapterSelect.appendChild(option);
+                    });
+                } else {
+                    chapterSelect.innerHTML = '<option value="">言語を選択してください</option>';
+                    slideSelect.innerHTML = '<option value="">言語を選択してください</option>';
+                }
+            }
+
+            // 章が変更されたときの処理
+            function updateSlideOptions() {
+                const category = document.getElementById("materialCategory").value;
+                const chapter = document.getElementById("materialChapter").value;
+                const slideSelect = document.getElementById("materialSlide");
+                const contentArea = document.getElementById("materialContentArea");
+
+                slideSelect.innerHTML = '<option value="">スライドを選択してください</option>';
+                contentArea.innerHTML = '<span class="text-sm text-gray-400">スライドを選択すると項目が表示されます</span>';
+
+                // 章が未選択、またはデータが存在しない場合はここで終了
+                if (!category || !chapter || !lessonData[category] || !lessonData[category][chapter]) {
+                    return;
+                }
+
+                // 選択された章のスライドを取得
+                const slidesObj = lessonData[category][chapter];
+
+                // スライド名をセレクトボックスに追加
+                Object.keys(slidesObj).forEach(slide => {
+                    const option = document.createElement("option");
+                    option.value = slide;
+                    option.textContent = slide;
+                    slideSelect.appendChild(option);
+                });
+            }
+
+            // スライドが変更されたときの処理
+            function updateMaterialContents() {
+                const category = document.getElementById("materialCategory").value;
+                const chapter = document.getElementById("materialChapter").value;
+                const slide = document.getElementById("materialSlide").value;
+                const contentArea = document.getElementById("materialContentArea");
+
+                // スライドが未選択の場合はここで終了
+                if (!category || !chapter || !slide || !lessonData[category] || !lessonData[category][chapter]) {
+                    contentArea.innerHTML = '<span class="text-sm text-gray-400">スライドを選択すると項目が表示されます</span>';
+                    return;
+                }
+
+                // 選択されたスライドの項目配列を取得
+                const contents = lessonData[category][chapter][slide];
+
+                // チェックボックスの生成
+                if (contents && contents.length > 0) {
+                    contentArea.innerHTML = '';
+                    contents.forEach(content => {
+                        const label = document.createElement("label");
+                        label.className = "checkbox-label";
+
+                        const input = document.createElement("input");
+                        input.type = "checkbox";
+                        input.className = "mr-2";
+                        input.value = content;
+                        input.name = "materialContents";
+
+                        label.appendChild(input);
+                        label.appendChild(document.createTextNode(content));
+
+                        contentArea.appendChild(label);
+                    });
+                } else {
+                    contentArea.innerHTML = '<span class="text-sm text-gray-400">このスライドに項目はありません</span>';
+                }
+            }
+
+            // TSVのエスケープ処理（改行や引用符を含む文字列を正しくスプレッドシートに貼り付けるため）
+            function escapeTSV(str) {
+                if (str === null || str === undefined) return "";
+                const stringVal = String(str);
+                // 改行、タブ、ダブルクォートが含まれている場合はダブルクォートで囲む
+                if (stringVal.includes('\n') || stringVal.includes('\t') || stringVal.includes('"')) {
+                    return '"' + stringVal.replace(/"/g, '""') + '"';
+                }
+                return stringVal;
+            }
+
+            async function generateAndCopy() {
+                // 各種取得用ヘルパー（先に定義して ReferenceError を防止）
+                const getVal = (id) => {
+                    const el = document.getElementById(id);
+                    return el ? el.value : "";
+                };
+                const getRadio = (name) => {
+                    const ele = document.querySelector(`input[name="${name}"]:checked`);
+                    return ele ? ele.value : "";
+                };
+                const getMaterialContent = () => {
+                    const checkedBoxes = document.querySelectorAll('input[name="materialContents"]:checked');
+                    return Array.from(checkedBoxes).map(cb => cb.value).join(", ");
+                };
+                const getExtraMaterial = () => {
+                    const inputs = document.querySelectorAll('.extra-material-input');
+                    return Array.from(inputs)
+                        .map(inp => inp.value.replace(/\r?\n/g, ' ').trim())
+                        .filter(val => val !== "")
+                        .join(", ");
+                };
+                const getIndependentUrls = () => {
+                    const inputs = document.querySelectorAll('.independent-url-input');
+                    return Array.from(inputs)
+                        .map(inp => inp.value.replace(/\r?\n/g, ' ').trim())
+                        .filter(val => val !== "")
+                        .join(", ");
+                };
+                const getCompetitiveProblems = () => {
+                    const inputs = document.querySelectorAll('.competitive-problem-input');
+                    return Array.from(inputs)
+                        .map(inp => inp.value.replace(/\r?\n/g, ' ').trim())
+                        .filter(val => val !== "")
+                        .join(", ");
+                };
+                const cleanStr = (str) => String(str).replace(/\r?\n/g, ' ');
+
+                // --- 4. タイピング結果の要約 ---
+                const typing = getVal("typing");
+                const typingService = getVal("typingService");
+                const typingRecord = getVal("typingRecord");
+                let typingSummary = typing;
+                if (typing === "実施") {
+                    const service = typingService ? typingService : "未記入";
+                    const record = typingRecord ? typingRecord : "未記入";
+                    typingSummary = `実施: ${service} (${record})`;
+                }
+
+                // --- アクティブなタブを判定して授業詳細を切り替え ---
+                const activePane = document.querySelector('.tab-pane.block');
+                const activeTabId = activePane ? activePane.id : 'tab-material';
+
+                let detailTitle = "";     // 5列目・20列目用
+                let detailProgress = "";  // 7列目用（単位付き）
+                let rawProgress = "";     // 21列目用（生データ）
+                let rawSub1 = "";         // 22列目用
+                let rawSub2 = "";         // 23列目用
+                let rawContent = "";      // 24列目用
+
+                const summaryParts = [];
+
+                if (activeTabId === 'tab-material') {
+                    const category = getVal("materialCategory");
+                    const chapter = getVal("materialChapter");
+                    const slide = getVal("materialSlide");
+                    const progressVal = getVal("materialProgress");
+                    const materialContents = getMaterialContent();
+                    const extraMaterial = getExtraMaterial();
+                    const lessonContent = getVal("lessonContent");
+
+                    detailTitle = (category && slide) ? `${category} ${slide}` : (category || slide || "");
+                    detailProgress = progressVal ? `p.${progressVal}` : "";
+                    rawProgress = progressVal;
+                    rawSub1 = materialContents;
+                    rawSub2 = extraMaterial;
+                    rawContent = lessonContent;
+
+                    const matLines = [];
+                    if (category) matLines.push(`教材（言語）: ${category}`);
+                    if (chapter) matLines.push(`章: ${chapter}`);
+                    if (slide) matLines.push(`スライド: ${slide}`);
+                    if (progressVal) matLines.push(`教材進捗: p.${progressVal}`);
+                    if (materialContents) matLines.push(`教材内容: ${materialContents}`);
+                    if (extraMaterial) matLines.push(`上記以外で扱ったこと: ${extraMaterial}`);
+                    if (lessonContent) matLines.push(lessonContent);
+                    if (matLines.length > 0) summaryParts.push(`【教材】\n${matLines.join("\n")}`);
+
+                } else if (activeTabId === 'tab-independent') {
+                    const independentTitle = getVal("independentTitle");
+                    const independentTools = getVal("independentTools");
+                    const independentProgressVal = getVal("independentProgress");
+                    const independentUrls = getIndependentUrls();
+                    const independentContent = getVal("independentContent");
+
+                    detailTitle = "自主制作";
+                    detailProgress = independentProgressVal ? `${independentProgressVal}%` : "";
+                    rawProgress = independentProgressVal;
+                    rawSub1 = independentTools;
+                    rawSub2 = independentUrls;
+                    rawContent = independentContent;
+
+                    const indLines = [];
+                    if (independentTitle) indLines.push(`作品名: ${independentTitle}`);
+                    if (independentTools) indLines.push(`使用言語・ツール: ${independentTools}`);
+                    if (independentProgressVal) indLines.push(`完成度: ${independentProgressVal}%`);
+                    if (independentUrls) indLines.push(`参考URL・資料: ${independentUrls}`);
+                    if (independentContent) indLines.push(independentContent);
+                    if (indLines.length > 0) summaryParts.push(`【自主制作】\n${indLines.join("\n")}`);
+
+                } else if (activeTabId === 'tab-competitive') {
+                    const competitiveSite = getVal("competitiveSite");
+                    const competitiveLang = getVal("competitiveLang");
+                    const competitiveRank = getVal("competitiveRank");
+                    const competitiveProblems = getCompetitiveProblems();
+                    const competitiveContent = getVal("competitiveContent");
+
+                    detailTitle = "競技プログラミング";
+                    detailProgress = competitiveRank;
+                    rawProgress = competitiveRank;
+                    rawSub1 = competitiveLang;
+                    rawSub2 = competitiveProblems;
+                    rawContent = competitiveContent;
+
+                    const compLines = [];
+                    if (competitiveSite) compLines.push(`使用サイト: ${competitiveSite}`);
+                    if (competitiveLang) compLines.push(`使用言語: ${competitiveLang}`);
+                    if (competitiveRank) compLines.push(`レート・ランク: ${competitiveRank}`);
+                    if (competitiveProblems) compLines.push(`問題: ${competitiveProblems}`);
+                    if (competitiveContent) compLines.push(competitiveContent);
+                    if (compLines.length > 0) summaryParts.push(`【競技プログラミング】\n${compLines.join("\n")}`);
+                }
+
+                // --- 8. 共通項目の要約（複数行） ---
+                const errOccurred = getVal("errorOccurred");
+                const errResolved = getVal("errorResolved");
+                const errUnresolved = getVal("errorUnresolved");
+                if (errOccurred || errResolved || errUnresolved) {
+                    summaryParts.push(`【トラブル・エラー】\n発生: ${errOccurred}\n解決済: ${errResolved}\n未解決: ${errUnresolved}`);
+                }
+
+                const goodPointsTech = getVal("goodPointsTech");
+                const goodPointsThinking = getVal("goodPointsThinking");
+                const goodPointsAttitude = getVal("goodPointsAttitude");
+                const advice = getVal("advice");
+                const nextSchedule = getVal("nextSchedule");
+                const homework = getVal("homework");
+                if (goodPointsTech || goodPointsThinking || goodPointsAttitude || advice || nextSchedule || homework) {
+                    summaryParts.push(`【フィードバック・次回予定】\n技術・知識面で良かった点: ${goodPointsTech}\n思考・問題解決で良かった点: ${goodPointsThinking}\n学習姿勢・コミュニケーションで良かった点: ${goodPointsAttitude}\n改善点・アドバイス: ${advice}\n次回予定: ${nextSchedule}\n宿題: ${homework}`);
+                }
+
+                const chatter = getVal("chatter");
+                const concerns = getVal("concerns");
+                const note = getVal("note");
+                if (chatter || note || concerns) {
+                    summaryParts.push(`【その他】\n雑談: ${chatter}\n注意事項・懸念点: ${concerns}\n連絡事項: ${note}`);
+                }
+
+                const combinedSummary = summaryParts.join("\n\n");
+
+                // 出力する列配列の構築（全36列を維持）
+                const rowData = [
+                    getVal("date"),                     // 1. 日付
+                    getVal("instructor"),               // 2. 担当講師名
+                    getVal("pc"),                       // 3. 使用PC
+                    typingSummary,                      // 4. タイピング結果要約
+                    detailTitle,                        // 5. 各回のスライド / 自主制作 / 競プロ
+                    "",                                 // 6. 空白
+                    detailProgress,                     // 7. 進捗（p.N / N% / レート・ランク）
+                    combinedSummary,                    // 8. 授業詳細等の要約 (複数行)
+                    "",                                 // 9. 空白
+
+                    // 10. 以降 各入力欄の生データ (改行をスペースに置換して横展開)
+                    cleanStr(getVal("startTime")),
+                    cleanStr(getVal("endTime")),
+                    getVal("typing"),
+                    cleanStr(getVal("typingService")),
+                    cleanStr(getVal("typingRecord")),
+                    getRadio("understanding"),
+                    getRadio("concentration"),
+                    getRadio("motivation"),
+                    getRadio("progress"),
+                    getRadio("conversation"),
+                    cleanStr(detailTitle),              // 20. タイトル
+                    cleanStr(rawProgress),              // 21. 進捗生値
+                    cleanStr(rawSub1),                  // 22. 教材内容 / 使用言語・ツール / 使用言語
+                    cleanStr(rawSub2),                  // 23. 教材外 / 参考URL / 取り組んだ問題
+                    cleanStr(rawContent),               // 24. 授業内容詳細
+                    cleanStr(getVal("errorOccurred")),
+                    cleanStr(getVal("errorResolved")),
+                    cleanStr(getVal("errorUnresolved")),
+                    cleanStr(getVal("goodPointsTech")),
+                    cleanStr(getVal("goodPointsThinking")),
+                    cleanStr(getVal("goodPointsAttitude")),
+                    cleanStr(getVal("advice")),
+                    cleanStr(getVal("nextSchedule")),
+                    cleanStr(getVal("homework")),
+                    cleanStr(getVal("chatter")),
+                    cleanStr(getVal("concerns")),
+                    cleanStr(getVal("note"))
+                ];
+
+                // TSV形式に変換（各要素をエスケープ処理）
+                const tsvData = rowData.map(escapeTSV).join("\t");
+
+                document.getElementById('outputText').value = tsvData;
+                document.getElementById('outputArea').classList.remove('hidden');
+
+                // generateAndCopy() 内のコピー処理
+                try {
+                    await navigator.clipboard.writeText(tsvData);
+                    showCopyMessage("✅ コピー完了！スプレッドシートに貼り付けてください。", "green");
+                } catch (err) {
+                    const outputText = document.getElementById('outputText');
+                    outputText.focus();
+                    outputText.select();
+                    showCopyMessage("⚠️ 自動コピーに失敗しました。選択されたプレビューを Ctrl+C（Macは Cmd+C）でコピーしてください。", "amber");
+                }
+            }
+
+            let copyMessageTimer = null;
+
+            function showCopyMessage(text, color = "green") {
+                const msg = document.getElementById('copyMessage');
+                msg.textContent = text;
+                msg.classList.remove("text-green-600", "text-amber-600");
+                msg.classList.add(color === "amber" ? "text-amber-600" : "text-green-600");
+                msg.style.opacity = '1';
+
+                if (copyMessageTimer) {
+                    clearTimeout(copyMessageTimer);
+                }
+                copyMessageTimer = setTimeout(() => {
+                    msg.style.opacity = '0';
+                    copyMessageTimer = null;
+                }, 4000);
+            }
+
+            function resetForNextStudent() {
+                if (!confirm("日付と講師名等（基本情報の一部）を残してクリアして次の入力に進みますか？")) return;
+
+                const dateVal = document.getElementById('date').value;
+                const instructorVal = document.getElementById('instructor').value;
+                const slotVal = document.getElementById('classSlot').value;
+                const startVal = document.getElementById('startTime').value;
+                const endVal = document.getElementById('endTime').value;
+
+                document.getElementById('recordForm').reset();
+
+                document.getElementById('date').value = dateVal;
+                document.getElementById('instructor').value = instructorVal;
+                document.getElementById('classSlot').value = slotVal;
+                document.getElementById('startTime').value = startVal;
+                document.getElementById('endTime').value = endVal;
+
+                // 教材外で扱ったことの要素を全てクリア (デフォルト0件)
+                document.getElementById('extraMaterialContainer').innerHTML = '';
+                document.getElementById('independentUrlContainer').innerHTML = '';
+                document.getElementById('competitiveProblemContainer').innerHTML = '';
+
+                // プレースホルダーを再シャッフル
+                setRandomPlaceholders();
+
+                updateMaterialOptions();
+                toggleTypingFields();
+
+                // タブを「教材」に戻す（追加）
+                const firstTabBtn = document.querySelector('.tab-btn');
+                if (firstTabBtn) {
+                    switchTab('tab-material', firstTabBtn);
+                }
+
+                document.getElementById('outputArea').classList.add('hidden');
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // デバッグ用一括自動入力
+            function fillDebugData() {
+                const setVal = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = val;
+                };
+                const setRadio = (name, val) => {
+                    const el = document.querySelector(`input[name="${name}"][value="${val}"]`);
+                    if (el) el.checked = true;
+                };
+
+                // 1. 基本情報（コマ選択後に時刻を連動反映）
+                setVal("instructor", "神田 桃太郎");
+                setVal("pc", "持参PC");
+                setVal("classSlot", "17:10-18:40");
+                updateTime();
+
+                // 2. タイピング（実施に切り替えて入力欄を有効化）
+                setVal("typing", "実施");
+                toggleTypingFields();
+                setVal("typingService", "利用サービス");
+                setVal("typingRecord", "タイピング記録");
+
+                // 3. 生徒の様子・評価
+                setRadio("understanding", "1");
+                setRadio("concentration", "2");
+                setRadio("motivation", "3");
+                setRadio("progress", "4");
+                setRadio("conversation", "5");
+
+                // 4-1. 授業詳細：教材タブ（3階層プルダウンを順番に連動更新）
+                setVal("materialCategory", "Unity");
+                updateMaterialOptions();
+                setVal("materialChapter", "第1章");
+                updateSlideOptions();
+                setVal("materialSlide", "スライド1");
+                updateMaterialContents();
+                setVal("materialProgress", "1");
+
+                // 自動生成された教材内容チェックボックスをすべてON
+                document.querySelectorAll('input[name="materialContents"]').forEach(cb => {
+                    cb.checked = true;
+                });
+
+                // 教材外で扱ったこと（連打で重複しないよう一度クリアしてから追加）
+                document.getElementById("extraMaterialContainer").innerHTML = "";
+                addExtraMaterialField();
+                const extraInputs = document.querySelectorAll(".extra-material-input");
+                if (extraInputs[0]) extraInputs[0].value = "上記以外で扱ったこと";
+
+                setVal("lessonContent", "授業内容");
+
+                // 4-2. 授業詳細：自主制作タブ
+                setVal("independentTitle", "作品名");
+                setVal("independentTools", "使用言語・ツール");
+                setVal("independentProgress", "100");
+                document.getElementById("independentUrlContainer").innerHTML = "";
+                addIndependentUrlField();
+                const urlInputs = document.querySelectorAll(".independent-url-input");
+                if (urlInputs[0]) urlInputs[0].value = "https://example.com";
+                setVal("independentContent", "授業内容・制作進捗");
+
+                // 4-3. 授業詳細：競技プログラミングタブ
+                setVal("competitiveSite", "AtCoder");
+                setVal("competitiveLang", "使用言語");
+                setVal("competitiveRank", "現在のレート・ランク");
+                document.getElementById("competitiveProblemContainer").innerHTML = "";
+                addCompetitiveProblemField();
+                const problemInputs = document.querySelectorAll(".competitive-problem-input");
+                if (problemInputs[0]) problemInputs[0].value = "取り組んだ問題・問題番号";
+                setVal("competitiveContent", "授業内容・解法メモ");
+
+                // 5. トラブル・エラー状況
+                setVal("errorOccurred", "発生したエラー");
+                setVal("errorResolved", "解決済みのエラー");
+                setVal("errorUnresolved", "未解決のエラー");
+
+                // 6. フィードバック・次回予定
+                setVal("goodPointsTech", "技術・知識面で良かった点");
+                setVal("goodPointsThinking", "思考・問題解決で良かった点");
+                setVal("goodPointsAttitude", "学習姿勢・コミュニケーションで良かった点");
+                setVal("advice", "改善点・アドバイス");
+                setVal("nextSchedule", "次回の予定");
+                setVal("homework", "次回までの宿題");
+
+                // 7. その他
+                setVal("chatter", "雑談内容");
+                setVal("concerns", "注意事項・懸念点");
+                setVal("note", "連絡事項");
+            }
+        </script>
+    </body>
+
+</html>
