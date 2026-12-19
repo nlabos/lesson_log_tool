@@ -33,6 +33,8 @@
             }
 
             .form-input {
+                min-width: 0;
+                max-width: 100%;
                 width: 100%;
                 border-radius: 0.375rem;
                 border: 1px solid #d1d5db;
@@ -98,7 +100,18 @@
                 background-color: #e5e7eb;
             }
 
+            .segment-input:focus-visible + .segment-text {
+                outline: 2px solid #1e40af;
+                outline-offset: -3px;
+            }
+
+            .segment-group[aria-invalid="true"] {
+                border-color: #dc2626;
+            }
+
             .checkbox-label {
+                max-width: 100%;
+                overflow-wrap: anywhere;
                 display: inline-flex;
                 align-items: center;
                 background-color: #fff;
@@ -175,6 +188,62 @@
                 visibility: visible;
                 opacity: 1;
             }
+
+            /* 画面端のヘルプがページ幅を広げないよう、狭い画面ではラベルを基準に配置する。 */
+            @media (max-width: 1279px) {
+                .label-wrap {
+                    position: relative;
+                }
+
+                .tooltip {
+                    position: static;
+                    flex-shrink: 0;
+                }
+
+                .tooltip .tooltip-text {
+                    max-width: min(100%, 280px);
+                    left: 0;
+                    transform: none;
+                }
+
+                .tooltip .tooltip-text::after {
+                    display: none;
+                }
+
+                /* 5列表示でも評価基準を読みやすい幅に保つ。 */
+                .label-wrap.justify-center .tooltip-text {
+                    max-width: min(100% + 48px, 280px);
+                    left: 50%;
+                    transform: translateX(-50%);
+                }
+            }
+
+            @media (max-width: 767px) {
+                .section-card {
+                    padding: 1rem;
+                }
+
+                .section-title {
+                    font-size: 1.125rem;
+                }
+
+                .form-input, #outputText {
+                    font-size: 16px;
+                    min-height: 44px;
+                }
+
+                .segment-text {
+                    padding-block: 0.625rem;
+                    line-height: 1.5rem;
+                }
+
+                #recordForm .tab-btn {
+                    flex: 1 1 auto;
+                    min-height: 44px;
+                    padding-inline: 0.25rem;
+                    font-size: 0.875rem;
+                }
+            }
         </style>
     </head>
 
@@ -208,7 +277,7 @@
                                 <span class="tooltip">(?)<span
                                      class="tooltip-text">授業を実施した日付を選択してください（初期値は本日です）</span></span>
                             </label>
-                            <input type="date" id="date" class="form-input" required>
+                            <input type="date" id="date" class="form-input" required onchange="updateClassSlots()">
                         </div>
                         <div>
                             <label class="label-wrap">
@@ -226,81 +295,6 @@
                             </label>
                             <select id="pc" class="form-input">
                                 <option value="持参PC">持参PC</option>
-                                <option value="レンタル1">レンタル1</option>
-                                <option value="レンタル2">レンタル2</option>
-                                <option value="レンタル3">レンタル3</option>
-                                <option value="レンタル4">レンタル4</option>
-                                <option value="レンタル5">レンタル5</option>
-                                <option value="レンタル1">レンタル6</option>
-                                <option value="レンタル2">レンタル7</option>
-                                <option value="レンタル3">レンタル8</option>
-                                <option value="レンタル4">レンタル9</option>
-                                <option value="レンタル5">レンタル10</option>
-                                <option value="レンタル1">レンタル11</option>
-                                <option value="レンタル2">レンタル12</option>
-                                <option value="レンタル3">レンタル13</option>
-                                <option value="レンタル4">レンタル14</option>
-                                <option value="レンタル5">レンタル15</option>
-                                <option value="レンタル1">レンタル16</option>
-                                <option value="レンタル2">レンタル17</option>
-                                <option value="レンタル3">レンタル18</option>
-                                <option value="レンタル4">レンタル19</option>
-                                <option value="レンタル5">レンタル20</option>
-                                <option value="レンタル1">レンタル21</option>
-                                <option value="レンタル2">レンタル22</option>
-                                <option value="レンタル3">レンタル23</option>
-                                <option value="レンタル4">レンタル24</option>
-                                <option value="レンタル5">レンタル25</option>
-                                <option value="レンタル1">レンタル26</option>
-                                <option value="レンタル2">レンタル27</option>
-                                <option value="レンタル3">レンタル28</option>
-                                <option value="レンタル4">レンタル29</option>
-                                <option value="レンタル5">レンタル30</option>
-                                <option value="レンタル1">レンタル31</option>
-                                <option value="レンタル2">レンタル32</option>
-                                <option value="レンタル3">レンタル33</option>
-                                <option value="レンタル4">レンタル34</option>
-                                <option value="レンタル5">レンタル35</option>
-                                <option value="レンタル1">レンタル36</option>
-                                <option value="レンタル2">レンタル37</option>
-                                <option value="レンタル3">レンタル38</option>
-                                <option value="レンタル4">レンタル39</option>
-                                <option value="レンタル5">レンタル30</option>
-                                <option value="レンタル1">レンタル41</option>
-                                <option value="レンタル2">レンタル42</option>
-                                <option value="レンタル3">レンタル43</option>
-                                <option value="レンタル4">レンタル44</option>
-                                <option value="レンタル5">レンタル45</option>
-                                <option value="レンタル1">レンタル46</option>
-                                <option value="レンタル2">レンタル47</option>
-                                <option value="レンタル3">レンタル48</option>
-                                <option value="レンタル4">レンタル49</option>
-                                <option value="レンタル5">レンタル50</option>
-                                <option value="レンタル1">レンタル51</option>
-                                <option value="レンタル2">レンタル52</option>
-                                <option value="レンタル3">レンタル53</option>
-                                <option value="レンタル4">レンタル54</option>
-                                <option value="レンタル5">レンタル55</option>
-                                <option value="レンタル1">レンタル56</option>
-                                <option value="レンタル2">レンタル57</option>
-                                <option value="レンタル3">レンタル58</option>
-                                <option value="レンタル4">レンタル59</option>
-                                <option value="レンタル5">レンタル60</option>
-                                <option value="レンタル1">レンタル61</option>
-                                <option value="レンタル2">レンタル62</option>
-                                <option value="レンタル3">レンタル63</option>
-                                <option value="レンタル4">レンタル64</option>
-                                <option value="レンタル5">レンタル65</option>
-                                <option value="レンタル1">レンタル66</option>
-                                <option value="レンタル2">レンタル67</option>
-                                <option value="レンタル3">レンタル68</option>
-                                <option value="レンタル4">レンタル69</option>
-                                <option value="レンタル5">レンタル70</option>
-                                <option value="レンタル1">レンタル71</option>
-                                <option value="レンタル2">レンタル72</option>
-                                <option value="レンタル3">レンタル73</option>
-                                <option value="レンタル4">レンタル74</option>
-                                <option value="レンタル5">レンタル75</option>
                             </select>
                         </div>
                     </div>
@@ -315,12 +309,6 @@
                             </label>
                             <select id="classSlot" class="form-input" onchange="updateTime()">
                                 <option value="">選択</option>
-                                <option value="17:10-18:40">17:10コマ (17:10-18:40)</option>
-                                <option value="19:00-20:30">19:00コマ (19:00-20:30)</option>
-                                <option value="10:00-11:30">10:00コマ (10:00-11:30)</option>
-                                <option value="12:40-14:10">12:40コマ (12:40-14:10)</option>
-                                <option value="14:30-16:00">14:30コマ (14:30-16:00)</option>
-                                <option value="16:20-17:50">16:20コマ (16:20-17:50)</option>
                             </select>
                         </div>
                         <div>
@@ -386,7 +374,10 @@
 
                 <!-- 3. 生徒の様子・評価 -->
                 <div class="section-card">
-                    <h2 class="section-title"><span>📊</span> 3. 生徒の様子・評価</h2>
+                    <h2 class="section-title"><span>📊</span> 3. 生徒の様子・評価
+                        <span class="text-xs text-red-700 whitespace-nowrap">全項目必須</span>
+                    </h2>
+                    <p id="evaluationError" role="alert" class="text-red-700 font-bold mb-2 empty:hidden"></p>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
 
                         <div>
@@ -399,7 +390,7 @@
                                         2: 教材の内容や講師の指示を実行するために追加の説明や誘導が必要であった<br>
                                         1: 教材の内容や講師の指示を実行することができなかった</span></span>
                             </label>
-                            <div class="segment-group">
+                            <div class="segment-group" role="radiogroup" aria-label="理解" aria-required="true">
                                 <label class="segment-label"><input type="radio" name="understanding" value="1"
                                      class="segment-input"><span class="segment-text">1</span></label>
                                 <label class="segment-label"><input type="radio" name="understanding" value="2"
@@ -407,7 +398,7 @@
                                 <label class="segment-label"><input type="radio" name="understanding" value="3"
                                      class="segment-input"><span class="segment-text">3</span></label>
                                 <label class="segment-label"><input type="radio" name="understanding" value="4"
-                                     class="segment-input" checked><span class="segment-text">4</span></label>
+                                     class="segment-input"><span class="segment-text">4</span></label>
                                 <label class="segment-label"><input type="radio" name="understanding" value="5"
                                      class="segment-input"><span class="segment-text">5</span></label>
                             </div>
@@ -422,7 +413,7 @@
                                         2: 学習・制作に取り組んでいた時間が授業時間の半分以下であった<br>
                                         1: 学習・制作に取り組んでいた時間が授業時間の10%未満であった</span></span>
                             </label>
-                            <div class="segment-group">
+                            <div class="segment-group" role="radiogroup" aria-label="集中" aria-required="true">
                                 <label class="segment-label"><input type="radio" name="concentration" value="1"
                                      class="segment-input"><span class="segment-text">1</span></label>
                                 <label class="segment-label"><input type="radio" name="concentration" value="2"
@@ -430,7 +421,7 @@
                                 <label class="segment-label"><input type="radio" name="concentration" value="3"
                                      class="segment-input"><span class="segment-text">3</span></label>
                                 <label class="segment-label"><input type="radio" name="concentration" value="4"
-                                     class="segment-input" checked><span class="segment-text">4</span></label>
+                                     class="segment-input"><span class="segment-text">4</span></label>
                                 <label class="segment-label"><input type="radio" name="concentration" value="5"
                                      class="segment-input"><span class="segment-text">5</span></label>
                             </div>
@@ -445,7 +436,7 @@
                                         2: 声かけや指示を行えば学習・制作に取り掛かるが、目を離すとやめてしまっていた<br>
                                         1: 声かけや指示を行っても学習・制作に取り掛からなかった</span></span>
                             </label>
-                            <div class="segment-group">
+                            <div class="segment-group" role="radiogroup" aria-label="意欲" aria-required="true">
                                 <label class="segment-label"><input type="radio" name="motivation" value="1"
                                      class="segment-input"><span class="segment-text">1</span></label>
                                 <label class="segment-label"><input type="radio" name="motivation" value="2"
@@ -453,7 +444,7 @@
                                 <label class="segment-label"><input type="radio" name="motivation" value="3"
                                      class="segment-input"><span class="segment-text">3</span></label>
                                 <label class="segment-label"><input type="radio" name="motivation" value="4"
-                                     class="segment-input" checked><span class="segment-text">4</span></label>
+                                     class="segment-input"><span class="segment-text">4</span></label>
                                 <label class="segment-label"><input type="radio" name="motivation" value="5"
                                      class="segment-input"><span class="segment-text">5</span></label>
                             </div>
@@ -468,13 +459,13 @@
                                         2: 予定していたことの一部が行えなかった<br>
                                         1: ほとんど進捗がなかった、あるいはデータの消失やバグの発生などで状況が後退した</span></span>
                             </label>
-                            <div class="segment-group">
+                            <div class="segment-group" role="radiogroup" aria-label="進捗" aria-required="true">
                                 <label class="segment-label"><input type="radio" name="progress" value="1"
                                      class="segment-input"><span class="segment-text">1</span></label>
                                 <label class="segment-label"><input type="radio" name="progress" value="2"
                                      class="segment-input"><span class="segment-text">2</span></label>
                                 <label class="segment-label"><input type="radio" name="progress" value="3"
-                                     class="segment-input" checked><span class="segment-text">3</span></label>
+                                     class="segment-input"><span class="segment-text">3</span></label>
                                 <label class="segment-label"><input type="radio" name="progress" value="4"
                                      class="segment-input"><span class="segment-text">4</span></label>
                                 <label class="segment-label"><input type="radio" name="progress" value="5"
@@ -491,7 +482,7 @@
                                         2: 声かけをしても一言二言程度でしか返事がなかった<br>
                                         1: 一度も会話がなかった</span></span>
                             </label>
-                            <div class="segment-group">
+                            <div class="segment-group" role="radiogroup" aria-label="会話" aria-required="true">
                                 <label class="segment-label"><input type="radio" name="conversation" value="1"
                                      class="segment-input"><span class="segment-text">1</span></label>
                                 <label class="segment-label"><input type="radio" name="conversation" value="2"
@@ -499,7 +490,7 @@
                                 <label class="segment-label"><input type="radio" name="conversation" value="3"
                                      class="segment-input"><span class="segment-text">3</span></label>
                                 <label class="segment-label"><input type="radio" name="conversation" value="4"
-                                     class="segment-input" checked><span class="segment-text">4</span></label>
+                                     class="segment-input"><span class="segment-text">4</span></label>
                                 <label class="segment-label"><input type="radio" name="conversation" value="5"
                                      class="segment-input"><span class="segment-text">5</span></label>
                             </div>
@@ -641,7 +632,7 @@
                                 </div>
                                 <div>
                                     <label class="label-wrap">
-                                        完成度
+                                        作品全体の完成度（授業終了時点）
                                         <span class="tooltip">(?)<span
                                              class="tooltip-text">作品全体に対する現在の完成目安を0〜100%で入力してください<br>企画段階は10%、プロトタイプ完成は50%などが目安です</span></span>
                                     </label>
@@ -781,54 +772,38 @@
                 <!-- 6. フィードバック・次回予定 -->
                 <div class="section-card">
                     <h2 class="section-title"><span>📝</span> 6. フィードバック・次回予定</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <p class="text-sm text-gray-600 mb-3">次の講師に引き継ぎたい作業を1つ選んで記入してください。</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div>
-                            <label class="label-wrap">
-                                技術・知識面で良かった点
-                                <span class="tooltip">(?)<span
-                                     class="tooltip-text">文法理解、ツール操作、タイピング、新しい概念の定着などスキル面で成長が見られた点を具体的に記入してください</span></span>
-                            </label>
-                            <textarea id="goodPointsTech" rows="2" class="form-input"></textarea>
+                            <label class="label-wrap" for="feedbackTask">何に取り組んだか</label>
+                            <input id="feedbackTask" type="text" class="form-input" placeholder="例：エラーの原因を特定する">
                         </div>
                         <div>
-                            <label class="label-wrap">
-                                思考・問題解決で良かった点
-                                <span class="tooltip">(?)<span
-                                     class="tooltip-text">エラー原因の推測、デバッグの工夫、自分なりのアレンジや設計力など、考え方・進め方で良かった点を記入してください</span></span>
-                            </label>
-                            <textarea id="goodPointsThinking" rows="2" class="form-input"></textarea>
-                        </div>
-                        <div>
-                            <label class="label-wrap">
-                                学習姿勢・コミュニケーションで良かった点
-                                <span class="tooltip">(?)<span
-                                     class="tooltip-text">集中力、積極的な質問、自分の言葉での説明、粘り強さなど、取り組み姿勢で良かった点を記入してください</span></span>
-                            </label>
-                            <textarea id="goodPointsAttitude" rows="2" class="form-input"></textarea>
+                            <label class="label-wrap" for="feedbackLevel">どこまで自分でできたか</label>
+                            <select id="feedbackLevel" class="form-input">
+                                <option value="">選択</option>
+                                <option>自分でできた</option>
+                                <option>ヒントを出したらできた</option>
+                                <option>講師と一緒に取り組んだ</option>
+                                <option>次回に持ち越し</option>
+                            </select>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
-                            <label class="label-wrap">
-                                改善点・アドバイス
-                                <span class="tooltip">(?)<span
-                                     class="tooltip-text">今後さらに伸ばせるポイントや、気をつけたい習慣・次につながる前向きなアドバイスを記入してください</span></span>
-                            </label>
-                            <textarea id="advice" rows="2" class="form-input"></textarea>
+                            <label class="label-wrap" for="advice">つまずいた点と講師の声かけ</label>
+                            <textarea id="advice" rows="2" class="form-input"
+                             placeholder="例：エラーに書かれた行番号を伝えると、本人が変数名の違いに気づいた"></textarea>
                         </div>
                         <div>
-                            <label class="label-wrap">
-                                次回の予定
-                                <span class="tooltip">(?)<span
-                                     class="tooltip-text">次回の授業で最初に取り組む内容や目標を具体的に記入してください<br>途中から再開する場合は再開箇所も明記してください</span></span>
-                            </label>
+                            <label class="label-wrap" for="nextSchedule">次回、最初に確認すること</label>
                             <textarea id="nextSchedule" rows="2" class="form-input"></textarea>
                         </div>
                         <div>
                             <label class="label-wrap">
                                 次回までの宿題
                                 <span class="tooltip">(?)<span
-                                     class="tooltip-text">出題した宿題・復習内容を記入してください<br>出題していない場合は「なし」と記入してください</span></span>
+                                     class="tooltip-text">宿題を出した場合のみ記入してください</span></span>
                             </label>
                             <textarea id="homework" rows="2" class="form-input"></textarea>
                         </div>
@@ -869,7 +844,7 @@
                 <!-- アクションボタン群 -->
                 <div class="pt-4 space-y-4">
                     <button type="button" onclick="generateAndCopy()"
-                     class="w-full bg-blue-600 text-white font-bold py-4 px-4 rounded-lg hover:bg-blue-700 transition duration-200 shadow-lg text-xl flex justify-center items-center gap-2">
+                     class="w-full bg-blue-600 text-white font-bold py-4 px-4 rounded-lg hover:bg-blue-700 transition duration-200 shadow-lg text-base sm:text-xl flex justify-center items-center gap-2">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
                          stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -1035,34 +1010,6 @@
                     "例: 計算量改善の方針までは整理できたが、実装完了は次回持ち越し",
                     "例: 持参PCのUnity起動が非常に重く、アップデート要検討"
                 ],
-                goodPointsTech: [
-                    "例: if文とelse ifの使い分けを正確に理解し、自力で書けていた",
-                    "例: 前回学んだ関数の定義を忘れずに使いこなせていた",
-                    "例: ホームポジションを意識してタイピング速度が大きく向上した",
-                    "例: 新しく出てきた配列（リスト）の概念をすぐに応用できていた",
-                    "例: 計算量 O(N) と O(N^2) の違いを正しく判断できていた"
-                ],
-                goodPointsThinking: [
-                    "例: エラーメッセージの行番号を自分で確認し、原因を特定できた",
-                    "例: 動かなくなる前にprint出力で値を確認する習慣がついてきた",
-                    "例: 教材そのままではなく、難易度調整など独自の工夫を考えられた",
-                    "例: 大きな課題を「移動」「当たり判定」「スコア」に分解して取り組めた",
-                    "例: 反例（テストケース）を自分で作ってバグに気づくことができた"
-                ],
-                goodPointsAttitude: [
-                    "例: 90分間ほとんど途切れることなく高い集中力で取り組めていた",
-                    "例: わからない箇所を「どこまで分かって何が不明か」言語化して質問できた",
-                    "例: バグが続けて出ても投げ出さず、粘り強く試行錯誤していた",
-                    "例: 完成した機能を嬉しそうに説明してくれ、意欲的に改善案を出していた",
-                    "例: 講師のアドバイスを素直に受け入れ、すぐにコードへ反映できていた"
-                ],
-                advice: [
-                    "例: 中括弧 {} の対応やインデントを揃える癖をつけるとミスが減ります",
-                    "例: エラーが出たらすぐ書き換えず、まずはエラー文の最後の行を読む習慣をつけましょう",
-                    "例: 変数名を a, b ではなく役割が分かる英語名にすると後から見返しやすくなります",
-                    "例: 機能を1つ追加するごとにこまめに保存・動作確認するとバグの原因を絞りやすいです",
-                    "例: コードを書き始める前に、処理の流れを箇条書きで整理してから実装してみましょう"
-                ],
                 nextSchedule: [
                     "例: 第2章 スライド3（敵キャラクターの自動移動）の続き（p.12〜）",
                     "例: 自主制作ゲームの当たり判定とHPゲージUIの実装",
@@ -1071,7 +1018,6 @@
                     "例: 作品の最終調整と、発表会に向けたデモプレイ・説明練習"
                 ],
                 homework: [
-                    "例: なし",
                     "例: 今回出てきた英単語（score, speed, target）のスペルを確認してくる",
                     "例: 自主制作で登場させる敵キャラのアイデアをメモしてくる",
                     "例: 寿司打3000円コースを自宅で2〜3回練習してくる",
@@ -1125,6 +1071,11 @@
                 const mm = String(now.getMonth() + 1).padStart(2, '0');
                 const dd = String(now.getDate()).padStart(2, '0');
                 document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+                updateClassSlots();
+                const pc = document.getElementById('pc');
+                for (let i = 1; i <= 75; i++) {
+                    pc.add(new Option(`レンタル${i}`, String(i)));
+                }
                 setRandomPlaceholders();
                 initMaterialCategory();
 
@@ -1144,6 +1095,38 @@
             function saveInstructor() {
                 const name = document.getElementById('instructor').value;
                 localStorage.setItem('instructorName', name);
+            }
+
+            // コマの呼び名と実際の授業時間を分けて管理する。
+            const weekdaySlots = [
+                { label: "17:00", time: "17:10-18:40" },
+                { label: "19:00", time: "19:00-20:30" }
+            ];
+            const saturdaySlots = [
+                { label: "10:00", time: "10:00-11:30" },
+                { label: "12:40", time: "12:40-14:10" },
+                { label: "14:30", time: "14:30-16:00" },
+                { label: "16:20", time: "16:20-17:50" }
+            ];
+
+            function getClassSlots(day) {
+                if (day >= 2 && day <= 5) return weekdaySlots;
+                if (day === 6) return saturdaySlots;
+                // 時間割が未設定の曜日は従来どおり全コマを表示する。
+                return [...weekdaySlots, ...saturdaySlots];
+            }
+
+            function updateClassSlots() {
+                const day = document.getElementById('date').valueAsDate?.getUTCDay();
+                const slots = getClassSlots(day);
+                const select = document.getElementById('classSlot');
+                const previous = select.value;
+                select.options.length = 1;
+                for (const { label, time } of slots) {
+                    select.add(new Option(`${label}コマ (${time})`, time));
+                }
+                select.value = slots.some(slot => slot.time === previous) ? previous : '';
+                if (previous && !select.value) updateTime();
             }
 
             // コマ選択時の時間自動入力
@@ -2156,7 +2139,38 @@
                 return stringVal;
             }
 
+            function clearEvaluationError() {
+                document.getElementById('evaluationError').textContent = '';
+                document.querySelectorAll('.segment-group').forEach(group => group.removeAttribute('aria-invalid'));
+            }
+
+            function validateEvaluations() {
+                const missing = [];
+                document.querySelectorAll('.segment-group').forEach(group => {
+                    const empty = !group.querySelector('input:checked');
+                    group.setAttribute('aria-invalid', String(empty));
+                    if (empty) missing.push(group);
+                });
+                const labels = missing.map(group => `「${group.getAttribute('aria-label')}」`);
+                document.getElementById('evaluationError').textContent =
+                    labels.length ? `${labels.join(labels.length === 2 ? 'と' : '、')}の評価を選択してください。` : '';
+                return missing.length === 0;
+            }
+
+            document.querySelectorAll('.segment-input').forEach(input => {
+                input.addEventListener('change', () => {
+                    if (document.getElementById('evaluationError').textContent) validateEvaluations();
+                });
+            });
+
             async function generateAndCopy() {
+                if (!validateEvaluations()) {
+                    const first = document.querySelector('.segment-group[aria-invalid="true"]');
+                    first.querySelector('input').focus({ preventScroll: true });
+                    first.closest('.section-card').scrollIntoView({ block: 'start' });
+                    return;
+                }
+
                 // 各種取得用ヘルパー（先に定義して ReferenceError を防止）
                 const getVal = (id) => {
                     const el = document.getElementById(id);
@@ -2193,7 +2207,7 @@
                 };
                 const cleanStr = (str) => String(str).replace(/\r?\n/g, ' ');
 
-                // --- 4. タイピング結果の要約 ---
+                // --- 2. タイピング結果の要約 ---
                 const typing = getVal("typing");
                 const typingService = getVal("typingService");
                 const typingRecord = getVal("typingRecord");
@@ -2226,7 +2240,7 @@
                     const extraMaterial = getExtraMaterial();
                     const lessonContent = getVal("lessonContent");
 
-                    detailTitle = (category && slide) ? `${category} ${slide}` : (category || slide || "");
+                    detailTitle = [category, chapter, slide].filter(Boolean).join(" ");
                     detailProgress = progressVal ? `p.${progressVal}` : "";
                     rawProgress = progressVal;
                     rawSub1 = materialContents;
@@ -2260,7 +2274,7 @@
                     const indLines = [];
                     if (independentTitle) indLines.push(`作品名: ${independentTitle}`);
                     if (independentTools) indLines.push(`使用言語・ツール: ${independentTools}`);
-                    if (independentProgressVal) indLines.push(`完成度: ${independentProgressVal}%`);
+                    if (independentProgressVal) indLines.push(`作品全体の完成度: ${independentProgressVal}%`);
                     if (independentUrls) indLines.push(`参考URL・資料: ${independentUrls}`);
                     if (independentContent) indLines.push(independentContent);
                     if (indLines.length > 0) summaryParts.push(`【自主制作】\n${indLines.join("\n")}`);
@@ -2288,30 +2302,31 @@
                     if (compLines.length > 0) summaryParts.push(`【競技プログラミング】\n${compLines.join("\n")}`);
                 }
 
-                // --- 8. 共通項目の要約（複数行） ---
-                const errOccurred = getVal("errorOccurred");
-                const errResolved = getVal("errorResolved");
-                const errUnresolved = getVal("errorUnresolved");
-                if (errOccurred || errResolved || errUnresolved) {
-                    summaryParts.push(`【トラブル・エラー】\n発生: ${errOccurred}\n解決済: ${errResolved}\n未解決: ${errUnresolved}`);
+                // 空欄の見出しはメモに含めず、TSVの各列は空欄のまま残す。
+                function appendSummary(title, fields) {
+                    const lines = Object.entries(fields)
+                        .filter(([, value]) => value.trim())
+                        .map(([label, value]) => `${label}: ${value}`);
+                    if (lines.length) summaryParts.push(`【${title}】\n${lines.join("\n")}`);
                 }
 
-                const goodPointsTech = getVal("goodPointsTech");
-                const goodPointsThinking = getVal("goodPointsThinking");
-                const goodPointsAttitude = getVal("goodPointsAttitude");
-                const advice = getVal("advice");
-                const nextSchedule = getVal("nextSchedule");
-                const homework = getVal("homework");
-                if (goodPointsTech || goodPointsThinking || goodPointsAttitude || advice || nextSchedule || homework) {
-                    summaryParts.push(`【フィードバック・次回予定】\n技術・知識面で良かった点: ${goodPointsTech}\n思考・問題解決で良かった点: ${goodPointsThinking}\n学習姿勢・コミュニケーションで良かった点: ${goodPointsAttitude}\n改善点・アドバイス: ${advice}\n次回予定: ${nextSchedule}\n宿題: ${homework}`);
-                }
-
-                const chatter = getVal("chatter");
-                const concerns = getVal("concerns");
-                const note = getVal("note");
-                if (chatter || note || concerns) {
-                    summaryParts.push(`【その他】\n雑談: ${chatter}\n注意事項・懸念点: ${concerns}\n連絡事項: ${note}`);
-                }
+                appendSummary("トラブル・エラー", {
+                    "発生": getVal("errorOccurred"),
+                    "解決済": getVal("errorResolved"),
+                    "未解決": getVal("errorUnresolved")
+                });
+                appendSummary("フィードバック・次回予定", {
+                    "取り組んだ作業": getVal("feedbackTask"),
+                    "どこまで自分でできたか": getVal("feedbackLevel"),
+                    "つまずいた点と声かけ": getVal("advice"),
+                    "次回予定": getVal("nextSchedule"),
+                    "宿題": getVal("homework")
+                });
+                appendSummary("その他", {
+                    "雑談": getVal("chatter"),
+                    "注意事項・懸念点": getVal("concerns"),
+                    "連絡事項": getVal("note")
+                });
 
                 const combinedSummary = summaryParts.join("\n\n");
 
@@ -2346,9 +2361,9 @@
                     cleanStr(getVal("errorOccurred")),
                     cleanStr(getVal("errorResolved")),
                     cleanStr(getVal("errorUnresolved")),
-                    cleanStr(getVal("goodPointsTech")),
-                    cleanStr(getVal("goodPointsThinking")),
-                    cleanStr(getVal("goodPointsAttitude")),
+                    cleanStr(getVal("feedbackTask")),   // 28. 取り組んだ作業
+                    cleanStr(getVal("feedbackLevel")),  // 29. どこまで自分でできたか
+                    "",                                 // 30. 旧「学習姿勢」欄。後続の列位置を維持
                     cleanStr(getVal("advice")),
                     cleanStr(getVal("nextSchedule")),
                     cleanStr(getVal("homework")),
@@ -2399,16 +2414,14 @@
                 const dateVal = document.getElementById('date').value;
                 const instructorVal = document.getElementById('instructor').value;
                 const slotVal = document.getElementById('classSlot').value;
-                const startVal = document.getElementById('startTime').value;
-                const endVal = document.getElementById('endTime').value;
 
                 document.getElementById('recordForm').reset();
 
                 document.getElementById('date').value = dateVal;
                 document.getElementById('instructor').value = instructorVal;
                 document.getElementById('classSlot').value = slotVal;
-                document.getElementById('startTime').value = startVal;
-                document.getElementById('endTime').value = endVal;
+                updateTime();
+                clearEvaluationError();
 
                 // 教材外で扱ったことの要素を全てクリア (デフォルト0件)
                 document.getElementById('extraMaterialContainer').innerHTML = '';
@@ -2446,7 +2459,7 @@
                 // 1. 基本情報（コマ選択後に時刻を連動反映）
                 setVal("instructor", "神田 桃太郎");
                 setVal("pc", "持参PC");
-                setVal("classSlot", "17:10-18:40");
+                document.getElementById("classSlot").selectedIndex = 1;
                 updateTime();
 
                 // 2. タイピング（実施に切り替えて入力欄を有効化）
@@ -2510,10 +2523,9 @@
                 setVal("errorUnresolved", "未解決のエラー");
 
                 // 6. フィードバック・次回予定
-                setVal("goodPointsTech", "技術・知識面で良かった点");
-                setVal("goodPointsThinking", "思考・問題解決で良かった点");
-                setVal("goodPointsAttitude", "学習姿勢・コミュニケーションで良かった点");
-                setVal("advice", "改善点・アドバイス");
+                setVal("feedbackTask", "取り組んだ作業");
+                setVal("feedbackLevel", "ヒントを出したらできた");
+                setVal("advice", "つまずいた点と講師の声かけ");
                 setVal("nextSchedule", "次回の予定");
                 setVal("homework", "次回までの宿題");
 
