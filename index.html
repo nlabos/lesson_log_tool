@@ -336,6 +336,17 @@
                             </div>
                         </div>
                     </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 items-center">
+                        <div class="flex items-center gap-2">
+                            <label class="checkbox-label"><input type="checkbox" id="late" class="mr-2">遅刻</label>
+                            <label class="hidden flex-1 flex gap-2 items-center text-sm" id="lateField"><input id="lateMinutes" type="number" class="form-input" min="1" step="1" aria-label="遅刻した分数">分</label>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="checkbox-label"><input type="checkbox" id="early" class="mr-2">早退</label>
+                            <label class="hidden flex-1 flex gap-2 items-center text-sm" id="earlyField"><input id="earlyMinutes" type="number" class="form-input" min="1" step="1" aria-label="早退した分数">分</label>
+                        </div>
+                    </div>
+                    <p id="timeError" role="alert" class="text-red-700 text-sm"></p>
                 </div>
 
                 <!-- 2. タイピング -->
@@ -527,11 +538,18 @@
                             <!-- 最上段: 教材（言語） / 章 / スライド名 / 教材進捗 -->
                             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                                 <div>
-                                    <label class="label-wrap">
-                                        教材（言語）
-                                        <span class="tooltip">(?)<span
-                                             class="tooltip-text">使用した教材の言語を選択してください</span></span>
-                                    </label>
+                                    <div class="label-wrap flex-wrap justify-between">
+                                        <label for="materialCategory" class="flex items-center">教材（言語）<span class="tooltip">(?)<span
+                                             class="tooltip-text">使用した教材の言語を選択してください</span></span></label>
+                                        <div class="flex gap-1.5 text-xs" role="radiogroup" aria-label="教材（言語）の直接選択">
+                                            <label class="flex items-center gap-0.5 cursor-pointer">
+                                                <input type="radio" name="quickCategory" value="Unity">Unity
+                                            </label>
+                                            <label class="flex items-center gap-0.5 cursor-pointer">
+                                                <input type="radio" name="quickCategory" value="Python">Python
+                                            </label>
+                                        </div>
+                                    </div>
                                     <select id="materialCategory" class="form-input" onchange="updateMaterialOptions()">
                                         <option value="">選択してください</option>
                                     </select>
@@ -553,10 +571,9 @@
                                         <label class="label-wrap">
                                             スライド名
                                             <span class="tooltip">(?)<span
-                                                 class="tooltip-text">本日到達した最後のスライドを選択してください<br>選択すると下にトピック一覧が表示されます</span></span>
+                                                 class="tooltip-text">本日到達した最後のスライドを選択してください</span></span>
                                         </label>
-                                        <select id="materialSlide" class="form-input"
-                                         onchange="updateMaterialContents()">
+                                        <select id="materialSlide" class="form-input">
                                             <option value="">言語を選択してください</option>
                                         </select>
                                     </div>
@@ -569,33 +586,6 @@
                                              class="tooltip-text">本日進んだ最後のページ番号を半角数字のみで入力してください<br>スライド末尾まで完了した場合は最終ページ番号を入力してください</span></span>
                                     </label>
                                     <input type="number" id="materialProgress" class="form-input" min="0">
-                                </div>
-                            </div>
-
-                            <div class="mb-4">
-                                <label class="label-wrap">
-                                    教材内容（複数選択可）
-                                    <span class="tooltip">(?)<span
-                                         class="tooltip-text">本日の授業内で扱った・解説したトピックをすべてチェックしてください</span></span>
-                                </label>
-                                <div id="materialContentArea"
-                                 class="flex flex-wrap gap-2 p-3 border border-gray-300 rounded-md bg-gray-50 min-h-[3.5rem]">
-                                    <span class="text-sm text-gray-400">スライドを選択すると項目が表示されます</span>
-                                </div>
-                            </div>
-
-                            <!-- 教材外で扱ったこと (デフォルト0項目) -->
-                            <div class="mb-4">
-                                <label class="label-wrap">
-                                    上記以外で扱ったこと
-                                    <span class="tooltip">(?)<span class="tooltip-text">チェック項目以外で扱った内容や補足説明・復習事項があれば「+
-                                            追加」から記入してください</span></span>
-                                    <button id="extraMaterialAddBtn" type="button" onclick="addExtraMaterialField()"
-                                     class="ml-auto px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded hover:bg-blue-200 transition-colors">+
-                                        追加</button>
-                                </label>
-                                <div id="extraMaterialContainer" class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                                    <!-- 初期状態では空 -->
                                 </div>
                             </div>
 
@@ -673,8 +663,8 @@
 
                         <!-- 【タブ3】競技プログラミング -->
                         <div id="tab-competitive" class="tab-pane hidden">
-                            <!-- 上段: 使用サイト / 使用言語 / レート・ランク -->
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <!-- 上段: 使用サイト / 使用言語 -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                                 <div>
                                     <label class="label-wrap">
                                         使用サイト
@@ -698,14 +688,6 @@
                                              class="tooltip-text">解答コードの作成に使用したプログラミング言語を入力してください</span></span>
                                     </label>
                                     <input type="text" id="competitiveLang" class="form-input">
-                                </div>
-                                <div>
-                                    <label class="label-wrap">
-                                        現在のレート・ランク
-                                        <span class="tooltip">(?)<span
-                                             class="tooltip-text">現時点のレートやランクを入力してください<br>未参加・未取得の場合は空欄で構いません</span></span>
-                                    </label>
-                                    <input type="text" id="competitiveRank" class="form-input">
                                 </div>
                             </div>
 
@@ -741,15 +723,7 @@
                 <!-- 5. トラブル・エラー状況 -->
                 <div class="section-card">
                     <h2 class="section-title"><span>🚨</span> 5. トラブル・エラー状況</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
-                            <label class="label-wrap">
-                                発生したエラー
-                                <span class="tooltip">(?)<span
-                                     class="tooltip-text">授業中に起きたコードのバグ、環境トラブル、PC不具合などを具体的に記入してください<br>エラー名や症状があると原因が追いやすくなります</span></span>
-                            </label>
-                            <textarea id="errorOccurred" rows="2" class="form-input"></textarea>
-                        </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="label-wrap">
                                 解決済みのエラー
@@ -772,38 +746,34 @@
                 <!-- 6. フィードバック・次回予定 -->
                 <div class="section-card">
                     <h2 class="section-title"><span>📝</span> 6. フィードバック・次回予定</h2>
-                    <p class="text-sm text-gray-600 mb-3">次の講師に引き継ぎたい作業を1つ選んで記入してください。</p>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                        <div>
-                            <label class="label-wrap" for="feedbackTask">何に取り組んだか</label>
-                            <input id="feedbackTask" type="text" class="form-input" placeholder="例：エラーの原因を特定する">
-                        </div>
-                        <div>
-                            <label class="label-wrap" for="feedbackLevel">どこまで自分でできたか</label>
-                            <select id="feedbackLevel" class="form-input">
-                                <option value="">選択</option>
-                                <option>自分でできた</option>
-                                <option>ヒントを出したらできた</option>
-                                <option>講師と一緒に取り組んだ</option>
-                                <option>次回に持ち越し</option>
-                            </select>
-                        </div>
+                    <div class="mb-4">
+                        <label class="label-wrap" for="goodToday">今日良かったこと
+                            <span class="tooltip">(?)<span class="tooltip-text">職員から保護者に伝えたい本人の行動や成長を、1行に1件ずつ記入してください。</span></span>
+                        </label>
+                        <textarea id="goodToday" rows="3" class="form-input"></textarea>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
-                            <label class="label-wrap" for="advice">つまずいた点と講師の声かけ</label>
-                            <textarea id="advice" rows="2" class="form-input"
-                             placeholder="例：エラーに書かれた行番号を伝えると、本人が変数名の違いに気づいた"></textarea>
+                            <label class="label-wrap">
+                                改善点・アドバイス
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">今後さらに伸ばせるポイントや、気をつけたい習慣・次につながる前向きなアドバイスを記入してください</span></span>
+                            </label>
+                            <textarea id="advice" rows="2" class="form-input"></textarea>
                         </div>
                         <div>
-                            <label class="label-wrap" for="nextSchedule">次回、最初に確認すること</label>
+                            <label class="label-wrap">
+                                次回の予定
+                                <span class="tooltip">(?)<span
+                                     class="tooltip-text">次回の授業で最初に取り組む内容や目標を具体的に記入してください<br>途中から再開する場合は再開箇所も明記してください</span></span>
+                            </label>
                             <textarea id="nextSchedule" rows="2" class="form-input"></textarea>
                         </div>
                         <div>
                             <label class="label-wrap">
                                 次回までの宿題
                                 <span class="tooltip">(?)<span
-                                     class="tooltip-text">宿題を出した場合のみ記入してください</span></span>
+                                     class="tooltip-text">出題した宿題・復習内容を記入してください<br>出題していない場合は「なし」と記入してください</span></span>
                             </label>
                             <textarea id="homework" rows="2" class="form-input"></textarea>
                         </div>
@@ -838,6 +808,10 @@
                             </label>
                             <textarea id="note" rows="2" class="form-input"></textarea>
                         </div>
+                    </div>
+                    <div class="mt-4">
+                        <label class="label-wrap" for="privateMemo">自分用メモ（コピー対象外）</label>
+                        <textarea id="privateMemo" rows="2" class="form-input" autocomplete="off" placeholder="授業中の下書き用です。次の生徒に進むと消えます。"></textarea>
                     </div>
                 </div>
 
@@ -919,13 +893,6 @@
                     "例: 関数の引数と戻り値の考え方を具体例を交えて解説し、演習問題を自力で実装できました。",
                     "例: 教材に沿ってプレイヤーの移動と当たり判定を実装。動作確認までスムーズに進みました。"
                 ],
-                extraMaterialInput: [
-                    "例: 変数のスコープについての補足説明",
-                    "例: コンソール出力を使ったデバッグ方法",
-                    "例: ショートカットキー（コピー＆ペースト・保存）の練習",
-                    "例: 座標系（X/Y/Z軸）の復習",
-                    "例: 命名規則とコメントの書き方"
-                ],
                 independentTitle: [
                     "例: 宇宙探検シューティングゲーム",
                     "例: （仮）2D横スクロールアクション",
@@ -968,13 +935,6 @@
                     "例: C#",
                     "例: Rust"
                 ],
-                competitiveRank: [
-                    "例: AtCoder レート 420（灰）",
-                    "例: AtCoder レート 850（緑）",
-                    "例: Paiza ランク C",
-                    "例: Paiza ランク B",
-                    "例: なし（練習中）"
-                ],
                 competitiveProblemInput: [
                     "例: ABC350 A問題 (AC)",
                     "例: ABC350 B問題 (AC)",
@@ -988,13 +948,6 @@
                     "例: 累積和の基本パターンを学び、類題でインデックスのずれに気をつけながら実装できました。",
                     "例: 二分探索の境界条件の立て方を図解で整理し、自力でACまでたどり着けました。",
                     "例: 文字列処理の問題でコーナーケース（空文字・最大長）の見落としに気づく練習を行いました。"
-                ],
-                errorOccurred: [
-                    "例: スペースキーを押しても弾が発射されないバグが発生",
-                    "例: NullReferenceException が出てゲームが停止した",
-                    "例: SyntaxError / IndentationError が発生して実行できなかった",
-                    "例: 画面遷移後にスコアが初期化されず前回の値が残ってしまった",
-                    "例: なし"
                 ],
                 errorResolved: [
                     "例: Inspector上のPrefab参照漏れが原因と判明し、再設定して解決",
@@ -1010,6 +963,30 @@
                     "例: 計算量改善の方針までは整理できたが、実装完了は次回持ち越し",
                     "例: 持参PCのUnity起動が非常に重く、アップデート要検討"
                 ],
+                goodToday: [
+                    "例: if文とelse ifの使い分けを正確に理解し、自力で書けていた",
+                    "例: 前回学んだ関数の定義を忘れずに使いこなせていた",
+                    "例: ホームポジションを意識してタイピング速度が大きく向上した",
+                    "例: 新しく出てきた配列（リスト）の概念をすぐに応用できていた",
+                    "例: 計算量 O(N) と O(N^2) の違いを正しく判断できていた",
+                    "例: エラーメッセージの行番号を自分で確認し、原因を特定できた",
+                    "例: 動かなくなる前にprint出力で値を確認する習慣がついてきた",
+                    "例: 教材そのままではなく、難易度調整など独自の工夫を考えられた",
+                    "例: 大きな課題を「移動」「当たり判定」「スコア」に分解して取り組めた",
+                    "例: 反例（テストケース）を自分で作ってバグに気づくことができた",
+                    "例: 90分間ほとんど途切れることなく高い集中力で取り組めていた",
+                    "例: わからない箇所を「どこまで分かって何が不明か」言語化して質問できた",
+                    "例: バグが続けて出ても投げ出さず、粘り強く試行錯誤していた",
+                    "例: 完成した機能を嬉しそうに説明してくれ、意欲的に改善案を出していた",
+                    "例: 講師のアドバイスを素直に受け入れ、すぐにコードへ反映できていた"
+                ],
+                advice: [
+                    "例: 中括弧 {} の対応やインデントを揃える癖をつけるとミスが減ります",
+                    "例: エラーが出たらすぐ書き換えず、まずはエラー文の最後の行を読む習慣をつけましょう",
+                    "例: 変数名を a, b ではなく役割が分かる英語名にすると後から見返しやすくなります",
+                    "例: 機能を1つ追加するごとにこまめに保存・動作確認するとバグの原因を絞りやすいです",
+                    "例: コードを書き始める前に、処理の流れを箇条書きで整理してから実装してみましょう"
+                ],
                 nextSchedule: [
                     "例: 第2章 スライド3（敵キャラクターの自動移動）の続き（p.12〜）",
                     "例: 自主制作ゲームの当たり判定とHPゲージUIの実装",
@@ -1018,6 +995,7 @@
                     "例: 作品の最終調整と、発表会に向けたデモプレイ・説明練習"
                 ],
                 homework: [
+                    "例: なし",
                     "例: 今回出てきた英単語（score, speed, target）のスペルを確認してくる",
                     "例: 自主制作で登場させる敵キャラのアイデアをメモしてくる",
                     "例: 寿司打3000円コースを自宅で2〜3回練習してくる",
@@ -1055,7 +1033,7 @@
 
             // プレースホルダーをセットする関数
             function setRandomPlaceholders() {
-                const dynamicKeys = ["extraMaterialInput", "independentUrlInput", "competitiveProblemInput"];
+                const dynamicKeys = ["independentUrlInput", "competitiveProblemInput"];
                 Object.keys(placeholders).forEach(key => {
                     if (!dynamicKeys.includes(key)) {
                         const el = document.getElementById(key);
@@ -1078,6 +1056,7 @@
                 }
                 setRandomPlaceholders();
                 initMaterialCategory();
+                placeReferenceField(document.getElementById('tab-material'));
 
                 const savedInstructor = localStorage.getItem('instructorName');
                 if (savedInstructor) {
@@ -1121,11 +1100,19 @@
                 const slots = getClassSlots(day);
                 const select = document.getElementById('classSlot');
                 const previous = select.value;
-                select.options.length = 1;
+                select.replaceChildren(new Option("選択", ""));
                 for (const { label, time } of slots) {
                     select.add(new Option(`${label}コマ (${time})`, time));
                 }
-                select.value = slots.some(slot => slot.time === previous) ? previous : '';
+                const other = [...weekdaySlots, ...saturdaySlots].filter(slot => !slots.includes(slot));
+                if (other.length) {
+                    const group = document.createElement("optgroup");
+                    group.label = "その他のコマ（振替など）";
+                    for (const { label, time } of other) group.append(new Option(`${label}コマ (${time})`, time));
+                    select.append(group);
+                }
+                select.add(new Option("その他（時刻を手入力）", "custom"));
+                select.value = previous === 'custom' || slots.some(slot => slot.time === previous) ? previous : '';
                 if (previous && !select.value) updateTime();
             }
 
@@ -1135,7 +1122,7 @@
                 const startTimeInput = document.getElementById('startTime');
                 const endTimeInput = document.getElementById('endTime');
 
-                if (slot) {
+                if (slot && slot !== "custom") {
                     const times = slot.split('-');
                     startTimeInput.value = times[0];
                     endTimeInput.value = times[1];
@@ -1143,6 +1130,7 @@
                     startTimeInput.value = '';
                     endTimeInput.value = '';
                 }
+                resetAttendance();
             }
 
             // 現在時刻を入力する関数
@@ -1151,21 +1139,94 @@
                 const hh = String(now.getHours()).padStart(2, '0');
                 const mm = String(now.getMinutes()).padStart(2, '0');
                 document.getElementById(targetId).value = `${hh}:${mm}`;
+                document.getElementById(targetId).dispatchEvent(new Event('input'));
             }
 
-            // 教材外で扱ったことの入力欄を追加する関数
-            function addExtraMaterialField() {
-                const container = document.getElementById('extraMaterialContainer');
-                const row = document.createElement('div');
-                row.className = 'flex gap-2';
+            // 開始・終了時刻はPRと同じく実際の時刻。分数を入力した時だけ該当時刻を調整する。
+            const attendanceFields = [
+                { id: 'late', label: '遅刻', time: 'startTime', direction: 1 },
+                { id: 'early', label: '早退', time: 'endTime', direction: -1 }
+            ];
+            function resetAttendance() {
+                document.getElementById('timeError').textContent = '';
+                for (const field of attendanceFields) {
+                    document.getElementById(field.id).checked = false;
+                    document.getElementById(field.id + 'Field').classList.add('hidden');
+                    document.getElementById(field.id + 'Minutes').value = '';
+                    field.base = null;
+                }
+            }
+            for (const field of attendanceFields) {
+                const flag = document.getElementById(field.id);
+                const minutes = document.getElementById(field.id + 'Minutes');
+                const time = document.getElementById(field.time);
+                const error = document.getElementById('timeError');
+                flag.addEventListener('change', () => {
+                    document.getElementById(field.id + 'Field').classList.toggle('hidden', !flag.checked);
+                    error.textContent = '';
+                    minutes.value = '';
+                    if (flag.checked) {
+                        const slot = document.getElementById('classSlot').value;
+                        const base = slot && slot !== 'custom' ? slot.split('-')[field.direction === 1 ? 0 : 1] : time.value;
+                        field.base = base || null;
+                        time.dispatchEvent(new Event('input'));
+                        minutes.focus();
+                    } else {
+                        if (field.base) time.value = field.base;
+                        field.base = null;
+                    }
+                });
+                minutes.addEventListener('input', () => {
+                    error.textContent = '';
+                    if (!field.base) return;
+                    const [h, m] = field.base.split(':').map(Number);
+                    const delta = minutes.valueAsNumber;
+                    const actual = h * 60 + m + field.direction * delta;
+                    if (Number.isInteger(delta) && delta > 0 && actual >= 0 && actual < 1440) {
+                        time.valueAsNumber = actual * 60000;
+                    } else {
+                        time.value = field.base;
+                    }
+                });
+                time.addEventListener('input', () => {
+                    error.textContent = '';
+                    if (!flag.checked || !field.base) return;
+                    const [h, m] = field.base.split(':').map(Number);
+                    const delta = field.direction * (time.valueAsNumber / 60000 - h * 60 - m);
+                    minutes.value = delta > 0 ? delta : '';
+                });
+            }
 
-                const randomPh = getRandomPlaceholder("extraMaterialInput");
-
-                row.innerHTML = `
-                <input type="text" class="form-input extra-material-input flex-1" placeholder="${randomPh}">
-                <button type="button" onclick="this.parentElement.remove()" class="px-2 bg-red-100 text-red-600 font-bold rounded hover:bg-red-200 text-sm transition-colors whitespace-nowrap">削除</button>
-            `;
-                container.appendChild(row);
+            function getAttendance() {
+                const notes = [];
+                const error = document.getElementById('timeError');
+                for (const field of attendanceFields) {
+                    if (!document.getElementById(field.id).checked) continue;
+                    const minutes = document.getElementById(field.id + 'Minutes');
+                    const n = minutes.valueAsNumber;
+                    if (!Number.isInteger(n) || n < 1 || n >= 1440) {
+                        error.textContent = field.label + 'の分数を1〜1439の整数で入力してください。';
+                        minutes.focus();
+                        return null;
+                    }
+                    if (field.base) {
+                        const [h, m] = field.base.split(':').map(Number);
+                        if (document.getElementById(field.time).valueAsNumber / 60000 !== h * 60 + m + field.direction * n) {
+                            error.textContent = field.label + 'の分数と時刻を確認してください。';
+                            minutes.focus();
+                            return null;
+                        }
+                    }
+                    notes.push(field.label + n + '分');
+                }
+                const start = document.getElementById('startTime');
+                const end = document.getElementById('endTime');
+                if (notes.length && start.value && end.value && start.value >= end.value) {
+                    error.textContent = '遅刻・早退の分数と開始・終了時刻を確認してください。';
+                    error.scrollIntoView({ block: 'center' });
+                    return null;
+                }
+                return notes.join('・');
             }
 
             // 参考URLの入力欄を追加する関数
@@ -1213,6 +1274,11 @@
             }
 
             // タブ切り替え処理
+            function placeReferenceField(pane) {
+                const urls = document.getElementById('independentUrlContainer').parentElement;
+                pane.querySelector('textarea').parentElement.before(urls);
+            }
+
             function switchTab(targetTabId, clickedButton) {
                 // 1. すべてのタブコンテンツを非表示にする
                 const panes = document.querySelectorAll('.tab-pane');
@@ -1232,6 +1298,7 @@
                 if (targetPane) {
                     targetPane.classList.remove('hidden');
                     targetPane.classList.add('block');
+                    placeReferenceField(targetPane);
                 }
 
                 // 4. クリックされたタブボタンをアクティブ状態にする
@@ -2034,17 +2101,26 @@
                 });
             }
 
+            const quickCategories = document.querySelectorAll('input[name="quickCategory"]');
+            quickCategories.forEach(radio => {
+                radio.addEventListener('change', () => {
+                    document.getElementById("materialCategory").value = radio.value;
+                    updateMaterialOptions();
+                });
+            });
+
             // 教材（言語）が変更されたときの処理
             function updateMaterialOptions() {
                 const category = document.getElementById("materialCategory").value;
+                quickCategories.forEach(radio => {
+                    radio.checked = radio.value === category;
+                });
                 const chapterSelect = document.getElementById("materialChapter");
                 const slideSelect = document.getElementById("materialSlide");
-                const contentArea = document.getElementById("materialContentArea");
 
                 // 初期状態を「章を選択してください」に変更
                 chapterSelect.innerHTML = '<option value="">章を選択してください</option>';
                 slideSelect.innerHTML = '<option value="">章を選択してください</option>';
-                contentArea.innerHTML = '<span class="text-sm text-gray-400">スライドを選択すると項目が表示されます</span>';
 
                 // lessonDataの3階層構造に合わせて「章」を抽出
                 if (category && lessonData[category]) {
@@ -2067,10 +2143,8 @@
                 const category = document.getElementById("materialCategory").value;
                 const chapter = document.getElementById("materialChapter").value;
                 const slideSelect = document.getElementById("materialSlide");
-                const contentArea = document.getElementById("materialContentArea");
 
                 slideSelect.innerHTML = '<option value="">スライドを選択してください</option>';
-                contentArea.innerHTML = '<span class="text-sm text-gray-400">スライドを選択すると項目が表示されます</span>';
 
                 // 章が未選択、またはデータが存在しない場合はここで終了
                 if (!category || !chapter || !lessonData[category] || !lessonData[category][chapter]) {
@@ -2087,45 +2161,6 @@
                     option.textContent = slide;
                     slideSelect.appendChild(option);
                 });
-            }
-
-            // スライドが変更されたときの処理
-            function updateMaterialContents() {
-                const category = document.getElementById("materialCategory").value;
-                const chapter = document.getElementById("materialChapter").value;
-                const slide = document.getElementById("materialSlide").value;
-                const contentArea = document.getElementById("materialContentArea");
-
-                // スライドが未選択の場合はここで終了
-                if (!category || !chapter || !slide || !lessonData[category] || !lessonData[category][chapter]) {
-                    contentArea.innerHTML = '<span class="text-sm text-gray-400">スライドを選択すると項目が表示されます</span>';
-                    return;
-                }
-
-                // 選択されたスライドの項目配列を取得
-                const contents = lessonData[category][chapter][slide];
-
-                // チェックボックスの生成
-                if (contents && contents.length > 0) {
-                    contentArea.innerHTML = '';
-                    contents.forEach(content => {
-                        const label = document.createElement("label");
-                        label.className = "checkbox-label";
-
-                        const input = document.createElement("input");
-                        input.type = "checkbox";
-                        input.className = "mr-2";
-                        input.value = content;
-                        input.name = "materialContents";
-
-                        label.appendChild(input);
-                        label.appendChild(document.createTextNode(content));
-
-                        contentArea.appendChild(label);
-                    });
-                } else {
-                    contentArea.innerHTML = '<span class="text-sm text-gray-400">このスライドに項目はありません</span>';
-                }
             }
 
             // TSVのエスケープ処理（改行や引用符を含む文字列を正しくスプレッドシートに貼り付けるため）
@@ -2170,6 +2205,8 @@
                     first.closest('.section-card').scrollIntoView({ block: 'start' });
                     return;
                 }
+                const attendance = getAttendance();
+                if (attendance === null) return;
 
                 // 各種取得用ヘルパー（先に定義して ReferenceError を防止）
                 const getVal = (id) => {
@@ -2179,17 +2216,6 @@
                 const getRadio = (name) => {
                     const ele = document.querySelector(`input[name="${name}"]:checked`);
                     return ele ? ele.value : "";
-                };
-                const getMaterialContent = () => {
-                    const checkedBoxes = document.querySelectorAll('input[name="materialContents"]:checked');
-                    return Array.from(checkedBoxes).map(cb => cb.value).join(", ");
-                };
-                const getExtraMaterial = () => {
-                    const inputs = document.querySelectorAll('.extra-material-input');
-                    return Array.from(inputs)
-                        .map(inp => inp.value.replace(/\r?\n/g, ' ').trim())
-                        .filter(val => val !== "")
-                        .join(", ");
                 };
                 const getIndependentUrls = () => {
                     const inputs = document.querySelectorAll('.independent-url-input');
@@ -2230,21 +2256,18 @@
                 let rawContent = "";      // 24列目用
 
                 const summaryParts = [];
+                const references = getIndependentUrls();
 
                 if (activeTabId === 'tab-material') {
                     const category = getVal("materialCategory");
                     const chapter = getVal("materialChapter");
                     const slide = getVal("materialSlide");
                     const progressVal = getVal("materialProgress");
-                    const materialContents = getMaterialContent();
-                    const extraMaterial = getExtraMaterial();
                     const lessonContent = getVal("lessonContent");
 
                     detailTitle = [category, chapter, slide].filter(Boolean).join(" ");
                     detailProgress = progressVal ? `p.${progressVal}` : "";
                     rawProgress = progressVal;
-                    rawSub1 = materialContents;
-                    rawSub2 = extraMaterial;
                     rawContent = lessonContent;
 
                     const matLines = [];
@@ -2252,8 +2275,7 @@
                     if (chapter) matLines.push(`章: ${chapter}`);
                     if (slide) matLines.push(`スライド: ${slide}`);
                     if (progressVal) matLines.push(`教材進捗: p.${progressVal}`);
-                    if (materialContents) matLines.push(`教材内容: ${materialContents}`);
-                    if (extraMaterial) matLines.push(`上記以外で扱ったこと: ${extraMaterial}`);
+                    if (references) matLines.push(`参考URL・資料: ${references}`);
                     if (lessonContent) matLines.push(lessonContent);
                     if (matLines.length > 0) summaryParts.push(`【教材】\n${matLines.join("\n")}`);
 
@@ -2261,7 +2283,7 @@
                     const independentTitle = getVal("independentTitle");
                     const independentTools = getVal("independentTools");
                     const independentProgressVal = getVal("independentProgress");
-                    const independentUrls = getIndependentUrls();
+                    const independentUrls = references;
                     const independentContent = getVal("independentContent");
 
                     detailTitle = "自主制作";
@@ -2282,13 +2304,10 @@
                 } else if (activeTabId === 'tab-competitive') {
                     const competitiveSite = getVal("competitiveSite");
                     const competitiveLang = getVal("competitiveLang");
-                    const competitiveRank = getVal("competitiveRank");
                     const competitiveProblems = getCompetitiveProblems();
                     const competitiveContent = getVal("competitiveContent");
 
                     detailTitle = "競技プログラミング";
-                    detailProgress = competitiveRank;
-                    rawProgress = competitiveRank;
                     rawSub1 = competitiveLang;
                     rawSub2 = competitiveProblems;
                     rawContent = competitiveContent;
@@ -2296,8 +2315,8 @@
                     const compLines = [];
                     if (competitiveSite) compLines.push(`使用サイト: ${competitiveSite}`);
                     if (competitiveLang) compLines.push(`使用言語: ${competitiveLang}`);
-                    if (competitiveRank) compLines.push(`レート・ランク: ${competitiveRank}`);
                     if (competitiveProblems) compLines.push(`問題: ${competitiveProblems}`);
+                    if (references) compLines.push(`参考URL・資料: ${references}`);
                     if (competitiveContent) compLines.push(competitiveContent);
                     if (compLines.length > 0) summaryParts.push(`【競技プログラミング】\n${compLines.join("\n")}`);
                 }
@@ -2311,14 +2330,13 @@
                 }
 
                 appendSummary("トラブル・エラー", {
-                    "発生": getVal("errorOccurred"),
                     "解決済": getVal("errorResolved"),
                     "未解決": getVal("errorUnresolved")
                 });
+                const goodToday = getVal("goodToday").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
                 appendSummary("フィードバック・次回予定", {
-                    "取り組んだ作業": getVal("feedbackTask"),
-                    "どこまで自分でできたか": getVal("feedbackLevel"),
-                    "つまずいた点と声かけ": getVal("advice"),
+                    "今日良かったこと": goodToday.length ? "\n" + goodToday.map(line => "・" + line).join("\n") : "",
+                    "改善点・アドバイス": getVal("advice"),
                     "次回予定": getVal("nextSchedule"),
                     "宿題": getVal("homework")
                 });
@@ -2327,6 +2345,7 @@
                     "注意事項・懸念点": getVal("concerns"),
                     "連絡事項": getVal("note")
                 });
+                if (attendance) summaryParts.push("【出欠】\n" + attendance);
 
                 const combinedSummary = summaryParts.join("\n\n");
 
@@ -2338,7 +2357,7 @@
                     typingSummary,                      // 4. タイピング結果要約
                     detailTitle,                        // 5. 各回のスライド / 自主制作 / 競プロ
                     "",                                 // 6. 空白
-                    detailProgress,                     // 7. 進捗（p.N / N% / レート・ランク）
+                    detailProgress,                     // 7. 進捗（p.N / N%）
                     combinedSummary,                    // 8. 授業詳細等の要約 (複数行)
                     "",                                 // 9. 空白
 
@@ -2355,14 +2374,14 @@
                     getRadio("conversation"),
                     cleanStr(detailTitle),              // 20. タイトル
                     cleanStr(rawProgress),              // 21. 進捗生値
-                    cleanStr(rawSub1),                  // 22. 教材内容 / 使用言語・ツール / 使用言語
-                    cleanStr(rawSub2),                  // 23. 教材外 / 参考URL / 取り組んだ問題
+                    cleanStr(rawSub1),                  // 22. 空欄 / 使用言語・ツール / 使用言語
+                    cleanStr(rawSub2),                  // 23. 空欄 / 参考URL / 取り組んだ問題
                     cleanStr(rawContent),               // 24. 授業内容詳細
-                    cleanStr(getVal("errorOccurred")),
+                    "",                                 // 旧「発生したエラー」
                     cleanStr(getVal("errorResolved")),
                     cleanStr(getVal("errorUnresolved")),
-                    cleanStr(getVal("feedbackTask")),   // 28. 取り組んだ作業
-                    cleanStr(getVal("feedbackLevel")),  // 29. どこまで自分でできたか
+                    cleanStr(getVal("goodToday")),      // 28. 今日良かったこと
+                    "",                                 // 29. 旧「思考・問題解決」欄
                     "",                                 // 30. 旧「学習姿勢」欄。後続の列位置を維持
                     cleanStr(getVal("advice")),
                     cleanStr(getVal("nextSchedule")),
@@ -2414,6 +2433,13 @@
                 const dateVal = document.getElementById('date').value;
                 const instructorVal = document.getElementById('instructor').value;
                 const slotVal = document.getElementById('classSlot').value;
+                // 手入力コマでは、遅刻・早退を反映する前の授業時刻だけを残す。
+                const customTimes = slotVal === 'custom' ? attendanceFields.map(field => {
+                    const scheduled = document.getElementById(field.id).checked
+                        ? field.base || ''
+                        : document.getElementById(field.time).value;
+                    return [field.time, scheduled];
+                }) : [];
 
                 document.getElementById('recordForm').reset();
 
@@ -2421,10 +2447,12 @@
                 document.getElementById('instructor').value = instructorVal;
                 document.getElementById('classSlot').value = slotVal;
                 updateTime();
+                for (const [id, time] of customTimes) {
+                    document.getElementById(id).value = time;
+                }
                 clearEvaluationError();
 
-                // 教材外で扱ったことの要素を全てクリア (デフォルト0件)
-                document.getElementById('extraMaterialContainer').innerHTML = '';
+                // 追加した入力欄をクリア
                 document.getElementById('independentUrlContainer').innerHTML = '';
                 document.getElementById('competitiveProblemContainer').innerHTML = '';
 
@@ -2481,19 +2509,7 @@
                 setVal("materialChapter", "第1章");
                 updateSlideOptions();
                 setVal("materialSlide", "スライド1");
-                updateMaterialContents();
                 setVal("materialProgress", "1");
-
-                // 自動生成された教材内容チェックボックスをすべてON
-                document.querySelectorAll('input[name="materialContents"]').forEach(cb => {
-                    cb.checked = true;
-                });
-
-                // 教材外で扱ったこと（連打で重複しないよう一度クリアしてから追加）
-                document.getElementById("extraMaterialContainer").innerHTML = "";
-                addExtraMaterialField();
-                const extraInputs = document.querySelectorAll(".extra-material-input");
-                if (extraInputs[0]) extraInputs[0].value = "上記以外で扱ったこと";
 
                 setVal("lessonContent", "授業内容");
 
@@ -2510,7 +2526,6 @@
                 // 4-3. 授業詳細：競技プログラミングタブ
                 setVal("competitiveSite", "AtCoder");
                 setVal("competitiveLang", "使用言語");
-                setVal("competitiveRank", "現在のレート・ランク");
                 document.getElementById("competitiveProblemContainer").innerHTML = "";
                 addCompetitiveProblemField();
                 const problemInputs = document.querySelectorAll(".competitive-problem-input");
@@ -2518,14 +2533,12 @@
                 setVal("competitiveContent", "授業内容・解法メモ");
 
                 // 5. トラブル・エラー状況
-                setVal("errorOccurred", "発生したエラー");
                 setVal("errorResolved", "解決済みのエラー");
                 setVal("errorUnresolved", "未解決のエラー");
 
                 // 6. フィードバック・次回予定
-                setVal("feedbackTask", "取り組んだ作業");
-                setVal("feedbackLevel", "ヒントを出したらできた");
-                setVal("advice", "つまずいた点と講師の声かけ");
+                setVal("goodToday", "今日良かったこと");
+                setVal("advice", "改善点・アドバイス");
                 setVal("nextSchedule", "次回の予定");
                 setVal("homework", "次回までの宿題");
 
